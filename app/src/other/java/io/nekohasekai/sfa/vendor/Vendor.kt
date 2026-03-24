@@ -127,12 +127,9 @@ object Vendor : VendorInterface {
     }
 
     override suspend fun downloadAndInstall(context: android.content.Context, downloadUrl: String) {
-        val cachedApk = UpdateState.cachedApkFile.value
-        val apkFile = if (cachedApk != null && cachedApk.exists() && cachedApk.length() > 0) {
-            cachedApk
-        } else {
-            ApkDownloader().use { it.download(downloadUrl) }
+        val expectedSize = UpdateState.updateInfo.value?.takeIf { it.downloadUrl == downloadUrl }?.fileSize ?: 0L
+        ApkDownloader.withApkForInstall(downloadUrl, expectedSize) { apkFile ->
+            ApkInstaller.install(context, apkFile)
         }
-        ApkInstaller.install(context, apkFile)
     }
 }

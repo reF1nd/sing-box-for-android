@@ -1205,7 +1205,6 @@ fun AppSettingsScreen(
                                         showErrorDialog = context.getString(R.string.update_track_not_supported)
                                     } catch (e: Exception) {
                                         Log.e("AppSettingsScreen", "checkUpdateAsync failed", e)
-                                        UpdateState.setUpdate(null)
                                         showErrorDialog = e.message
                                     }
                                 }

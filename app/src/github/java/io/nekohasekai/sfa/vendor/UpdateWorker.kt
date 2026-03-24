@@ -72,10 +72,10 @@ class UpdateWorker(private val appContext: Context, params: WorkerParameters) : 
 
             if (Settings.silentInstallEnabled && ApkInstaller.canSilentInstall()) {
                 Log.d(TAG, "Downloading update...")
-                val apkFile = ApkDownloader().use { it.download(updateInfo.downloadUrl) }
-
-                Log.d(TAG, "Installing update...")
-                ApkInstaller.install(appContext, apkFile)
+                ApkDownloader.withApkForInstall(updateInfo.downloadUrl, updateInfo.fileSize) { apkFile ->
+                    Log.d(TAG, "Installing update...")
+                    ApkInstaller.install(appContext, apkFile)
+                }
                 Log.d(TAG, "Update installed successfully")
             } else {
                 Log.d(TAG, "Silent install not available, update will be shown on next app launch")
