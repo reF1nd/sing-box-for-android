@@ -250,7 +250,7 @@ class MainActivity :
                         val updateInfo = Vendor.checkUpdateAsync()
                         UpdateState.setUpdate(updateInfo)
                     } catch (_: Exception) {
-                        UpdateState.setUpdate(null)
+                        // Preserve cached update info when the startup check fails (e.g. offline).
                     }
                 }
             }
@@ -659,7 +659,7 @@ class MainActivity :
                                 val result = Vendor.checkUpdateAsync()
                                 UpdateState.setUpdate(result)
                             } catch (_: Exception) {
-                                UpdateState.setUpdate(null)
+                                // Preserve cached update info when the check fails.
                             }
                         }
                     }) {
@@ -680,8 +680,14 @@ class MainActivity :
         // Handle update available dialog
         val updateInfo by UpdateState.updateInfo
         val shouldShowUpdateDialog = updateInfo != null &&
-            updateInfo!!.versionCode > Settings.lastShownUpdateVersion
-        var showUpdateDialog by remember { mutableStateOf(true) }
+            UpdateState.shouldShowUpdateDialog(
+                info = updateInfo!!,
+                lastShownVersionCode = Settings.lastShownUpdateVersion,
+                lastShownVersionName = Settings.lastShownUpdateVersionName,
+            )
+        var showUpdateDialog by remember(updateInfo?.versionCode, updateInfo?.versionName) {
+            mutableStateOf(true)
+        }
 
         // Download dialog state
         var showDownloadDialog by remember { mutableStateOf(false) }
@@ -693,6 +699,7 @@ class MainActivity :
                 updateInfo = updateInfo!!,
                 onDismiss = {
                     Settings.lastShownUpdateVersion = updateInfo!!.versionCode
+                    Settings.lastShownUpdateVersionName = updateInfo!!.versionName
                     showUpdateDialog = false
                 },
                 onUpdate = {
