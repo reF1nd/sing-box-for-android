@@ -42,7 +42,7 @@ class ApkDownloader : Closeable {
             throw Exception("Download failed: empty file")
         }
 
-        UpdateState.saveApkPath(apkFile)
+        UpdateState.saveApkPath(apkFile, url)
         apkFile
     }
 
