@@ -61,5 +61,7 @@ object SettingsKey {
     const val STARTED_BY_USER = "started_by_user"
     const val CACHED_UPDATE_INFO = "cached_update_info"
     const val CACHED_APK_PATH = "cached_apk_path"
+    const val CACHED_APK_DOWNLOAD_URL = "cached_apk_download_url"
     const val LAST_SHOWN_UPDATE_VERSION = "last_shown_update_version"
+    const val LAST_SHOWN_UPDATE_VERSION_NAME = "last_shown_update_version_name"
 }
