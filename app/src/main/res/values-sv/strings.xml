@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Automatisk uppdateringskontroll</string>
     <string name="check_update_prompt_play">Vill du aktivera automatisk sökning efter uppdateringar från **Play Butik**?</string>
     <string name="check_update_prompt_github">Vill du aktivera automatisk sökning efter uppdateringar från **GitHub**?</string>
-    <string name="update_source">Uppdateringskälla</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub-token</string>
     <string name="github_token_description">Få högre gränser för GitHub API-anrop</string>
     <string name="update_track">Uppdateringskanal</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Ny version tillgänglig: %s</string>
     <string name="auto_update">Automatisk uppdatering</string>
     <string name="auto_update_description">Hämta och installera uppdateringar automatiskt i bakgrunden</string>
-    <string name="fdroid_mirror">F-Droid-spegel</string>
-    <string name="fdroid_mirror_test_all">Välj automatiskt efter latens</string>
-    <string name="fdroid_mirror_testing">Testar…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Misslyckades</string>
-    <string name="fdroid_mirror_add">Lägg till spegel</string>
-    <string name="fdroid_mirror_name_hint">Namn</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Anpassad</string>
-    <string name="fdroid_mirror_invalid_url">Ogiltig URL</string>
-    <string name="fdroid_mirror_add_action">Lägg till</string>
-    <string name="fdroid_mirror_delete">Radera</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Tyst installation</string>

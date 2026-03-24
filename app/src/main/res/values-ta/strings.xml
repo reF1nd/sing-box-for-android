@@ -276,9 +276,6 @@
     <string name="check_update_automatic">தானியங்கு புதுப்பிப்புச் சரிபார்ப்பு</string>
     <string name="check_update_prompt_play">**Play Store**-இலிருந்து புதுப்பிப்புகளைத் தானாகச் சரிபார்ப்பதை இயக்க வேண்டுமா?</string>
     <string name="check_update_prompt_github">**GitHub**-இலிருந்து புதுப்பிப்புகளைத் தானாகச் சரிபார்ப்பதை இயக்க வேண்டுமா?</string>
-    <string name="update_source">புதுப்பிப்பு மூலம்</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub டோக்கன்</string>
     <string name="github_token_description">அதிக GitHub API விகித வரம்புகளைப் பெறலாம்</string>
     <string name="update_track">புதுப்பிப்புத் தடம்</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">புதிய பதிப்பு கிடைக்கிறது: %s</string>
     <string name="auto_update">தானியங்கு புதுப்பிப்பு</string>
     <string name="auto_update_description">புதுப்பிப்புகளைப் பின்னணியில் தானாகப் பதிவிறக்கி நிறுவும்</string>
-    <string name="fdroid_mirror">F-Droid மிரர்</string>
-    <string name="fdroid_mirror_test_all">தாமதத்தின்படி தானாகத் தேர்ந்தெடு</string>
-    <string name="fdroid_mirror_testing">சோதிக்கப்படுகிறது…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">தோல்வியடைந்தது</string>
-    <string name="fdroid_mirror_add">மிரரைச் சேர்</string>
-    <string name="fdroid_mirror_name_hint">பெயர்</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">பிரத்தியேகம்</string>
-    <string name="fdroid_mirror_invalid_url">தவறான URL</string>
-    <string name="fdroid_mirror_add_action">சேர்</string>
-    <string name="fdroid_mirror_delete">நீக்கு</string>
 
     <!-- Silent Install -->
     <string name="silent_install">அமைதியான நிறுவல்</string>

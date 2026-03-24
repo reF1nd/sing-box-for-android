@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Автоматична проверка за актуализации</string>
     <string name="check_update_prompt_play">Искате ли да включите автоматичната проверка за актуализации от **Play Store**?</string>
     <string name="check_update_prompt_github">Искате ли да включите автоматичната проверка за актуализации от **GitHub**?</string>
-    <string name="update_source">Източник на актуализации</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">Токен за GitHub</string>
     <string name="github_token_description">Получете по-високи лимити на заявките към GitHub API</string>
     <string name="update_track">Канал за актуализации</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Налична е нова версия: %s</string>
     <string name="auto_update">Автоматична актуализация</string>
     <string name="auto_update_description">Автоматично изтегляне и инсталиране на актуализации във фонов режим</string>
-    <string name="fdroid_mirror">Огледален сървър на F-Droid</string>
-    <string name="fdroid_mirror_test_all">Автоматичен избор по забавяне</string>
-    <string name="fdroid_mirror_testing">Тестване…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Неуспешно</string>
-    <string name="fdroid_mirror_add">Добави огледален сървър</string>
-    <string name="fdroid_mirror_name_hint">Име</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Персонализиран</string>
-    <string name="fdroid_mirror_invalid_url">Невалиден URL</string>
-    <string name="fdroid_mirror_add_action">Добави</string>
-    <string name="fdroid_mirror_delete">Изтрий</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Тихо инсталиране</string>

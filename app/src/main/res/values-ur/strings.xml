@@ -276,9 +276,6 @@
     <string name="check_update_automatic">اپ ڈیٹ کی خودکار جانچ</string>
     <string name="check_update_prompt_play">کیا آپ **Play Store** سے اپ ڈیٹس کی خودکار جانچ فعال کرنا چاہتے ہیں؟</string>
     <string name="check_update_prompt_github">کیا آپ **GitHub** سے اپ ڈیٹس کی خودکار جانچ فعال کرنا چاہتے ہیں؟</string>
-    <string name="update_source">اپ ڈیٹ کا ماخذ</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub ٹوکن</string>
     <string name="github_token_description">GitHub API کی زیادہ ریٹ لمٹ حاصل کریں</string>
     <string name="update_track">اپ ڈیٹ ٹریک</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">نیا ورژن دستیاب ہے: %s</string>
     <string name="auto_update">خودکار اپ ڈیٹ</string>
     <string name="auto_update_description">بیک گراؤنڈ میں اپ ڈیٹس خودکار طور پر ڈاؤن لوڈ اور انسٹال کریں</string>
-    <string name="fdroid_mirror">F-Droid مرر</string>
-    <string name="fdroid_mirror_test_all">لیٹنسی کے لحاظ سے خودکار انتخاب</string>
-    <string name="fdroid_mirror_testing">ٹیسٹ ہو رہا ہے…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">ناکام</string>
-    <string name="fdroid_mirror_add">مرر شامل کریں</string>
-    <string name="fdroid_mirror_name_hint">نام</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">حسب ضرورت</string>
-    <string name="fdroid_mirror_invalid_url">غلط URL</string>
-    <string name="fdroid_mirror_add_action">شامل کریں</string>
-    <string name="fdroid_mirror_delete">حذف کریں</string>
 
     <!-- Silent Install -->
     <string name="silent_install">خاموش انسٹالیشن</string>

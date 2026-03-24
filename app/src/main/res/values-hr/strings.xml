@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Automatska provjera ažuriranja</string>
     <string name="check_update_prompt_play">Želite li uključiti automatsku provjeru ažuriranja putem **Trgovine Play**?</string>
     <string name="check_update_prompt_github">Želite li uključiti automatsku provjeru ažuriranja putem **GitHuba**?</string>
-    <string name="update_source">Izvor ažuriranja</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub token</string>
     <string name="github_token_description">Dobijte više ograničenje broja zahtjeva za GitHub API</string>
     <string name="update_track">Kanal ažuriranja</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Dostupna je nova verzija: %s</string>
     <string name="auto_update">Automatsko ažuriranje</string>
     <string name="auto_update_description">Automatski preuzmi i instaliraj ažuriranja u pozadini</string>
-    <string name="fdroid_mirror">F-Droid zrcalo</string>
-    <string name="fdroid_mirror_test_all">Automatski odaberi prema latenciji</string>
-    <string name="fdroid_mirror_testing">Testiranje…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Neuspješno</string>
-    <string name="fdroid_mirror_add">Dodaj zrcalo</string>
-    <string name="fdroid_mirror_name_hint">Naziv</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Prilagođeno</string>
-    <string name="fdroid_mirror_invalid_url">Nevažeći URL</string>
-    <string name="fdroid_mirror_add_action">Dodaj</string>
-    <string name="fdroid_mirror_delete">Izbriši</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Tiha instalacija</string>

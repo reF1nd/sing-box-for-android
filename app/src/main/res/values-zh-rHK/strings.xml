@@ -276,9 +276,6 @@
     <string name="check_update_automatic">自動檢查更新</string>
     <string name="check_update_prompt_play">要啟用從 **Play Store** 自動檢查更新嗎？</string>
     <string name="check_update_prompt_github">要啟用從 **GitHub** 自動檢查更新嗎？</string>
-    <string name="update_source">更新來源</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub 權杖</string>
     <string name="github_token_description">取得更高的 GitHub API 速率限制</string>
     <string name="update_track">更新渠道</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">有新版本可用：%s</string>
     <string name="auto_update">自動更新</string>
     <string name="auto_update_description">在背景自動下載並安裝更新</string>
-    <string name="fdroid_mirror">F-Droid 鏡像</string>
-    <string name="fdroid_mirror_test_all">按延遲自動選擇</string>
-    <string name="fdroid_mirror_testing">正在測試⋯</string>
-    <string name="fdroid_mirror_latency">%d 毫秒</string>
-    <string name="fdroid_mirror_failed">失敗</string>
-    <string name="fdroid_mirror_add">加入鏡像</string>
-    <string name="fdroid_mirror_name_hint">名稱</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">自訂</string>
-    <string name="fdroid_mirror_invalid_url">無效的 URL</string>
-    <string name="fdroid_mirror_add_action">加入</string>
-    <string name="fdroid_mirror_delete">刪除</string>
 
     <!-- Silent Install -->
     <string name="silent_install">靜默安裝</string>

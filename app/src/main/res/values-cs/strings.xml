@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Automatická kontrola aktualizací</string>
     <string name="check_update_prompt_play">Chcete zapnout automatickou kontrolu aktualizací z **Obchodu Play**?</string>
     <string name="check_update_prompt_github">Chcete zapnout automatickou kontrolu aktualizací z **GitHubu**?</string>
-    <string name="update_source">Zdroj aktualizací</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">Token GitHub</string>
     <string name="github_token_description">Získejte vyšší limity požadavků GitHub API</string>
     <string name="update_track">Kanál aktualizací</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Je k dispozici nová verze: %s</string>
     <string name="auto_update">Automatická aktualizace</string>
     <string name="auto_update_description">Automaticky stahovat a instalovat aktualizace na pozadí</string>
-    <string name="fdroid_mirror">Zrcadlo F-Droid</string>
-    <string name="fdroid_mirror_test_all">Vybrat automaticky podle latence</string>
-    <string name="fdroid_mirror_testing">Testování…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Selhalo</string>
-    <string name="fdroid_mirror_add">Přidat zrcadlo</string>
-    <string name="fdroid_mirror_name_hint">Název</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Vlastní</string>
-    <string name="fdroid_mirror_invalid_url">Neplatná adresa URL</string>
-    <string name="fdroid_mirror_add_action">Přidat</string>
-    <string name="fdroid_mirror_delete">Smazat</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Tichá instalace</string>

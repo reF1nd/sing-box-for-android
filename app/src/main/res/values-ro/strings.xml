@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Verificare automată a actualizărilor</string>
     <string name="check_update_prompt_play">Doriți să activați verificarea automată a actualizărilor din **Magazin Play**?</string>
     <string name="check_update_prompt_github">Doriți să activați verificarea automată a actualizărilor de pe **GitHub**?</string>
-    <string name="update_source">Sursă actualizări</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">Token GitHub</string>
     <string name="github_token_description">Obțineți limite mai mari de solicitări pentru API-ul GitHub</string>
     <string name="update_track">Canal de actualizare</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Versiune nouă disponibilă: %s</string>
     <string name="auto_update">Actualizare automată</string>
     <string name="auto_update_description">Descărcare și instalare automată a actualizărilor în fundal</string>
-    <string name="fdroid_mirror">Oglindă F-Droid</string>
-    <string name="fdroid_mirror_test_all">Selectare automată după latență</string>
-    <string name="fdroid_mirror_testing">Se testează…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Eșuat</string>
-    <string name="fdroid_mirror_add">Adăugați o oglindă</string>
-    <string name="fdroid_mirror_name_hint">Nume</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Personalizată</string>
-    <string name="fdroid_mirror_invalid_url">URL nevalid</string>
-    <string name="fdroid_mirror_add_action">Adăugați</string>
-    <string name="fdroid_mirror_delete">Ștergeți</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Instalare silențioasă</string>

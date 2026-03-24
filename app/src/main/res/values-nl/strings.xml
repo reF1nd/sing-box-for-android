@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Automatisch zoeken naar updates</string>
     <string name="check_update_prompt_play">Wil je automatisch zoeken naar updates via de **Play Store** inschakelen?</string>
     <string name="check_update_prompt_github">Wil je automatisch zoeken naar updates via **GitHub** inschakelen?</string>
-    <string name="update_source">Updatebron</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">GitHub-token</string>
     <string name="github_token_description">Krijg hogere limieten voor de GitHub-API</string>
     <string name="update_track">Updatekanaal</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Nieuwe versie beschikbaar: %s</string>
     <string name="auto_update">Automatisch bijwerken</string>
     <string name="auto_update_description">Download en installeer updates automatisch op de achtergrond</string>
-    <string name="fdroid_mirror">F-Droid-mirror</string>
-    <string name="fdroid_mirror_test_all">Automatisch kiezen op basis van latentie</string>
-    <string name="fdroid_mirror_testing">Testen…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Mislukt</string>
-    <string name="fdroid_mirror_add">Mirror toevoegen</string>
-    <string name="fdroid_mirror_name_hint">Naam</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Aangepast</string>
-    <string name="fdroid_mirror_invalid_url">Ongeldige URL</string>
-    <string name="fdroid_mirror_add_action">Toevoegen</string>
-    <string name="fdroid_mirror_delete">Verwijderen</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Stille installatie</string>

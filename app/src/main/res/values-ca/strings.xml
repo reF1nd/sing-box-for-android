@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Comprovació automàtica d’actualitzacions</string>
     <string name="check_update_prompt_play">Vols activar la comprovació automàtica d’actualitzacions des de **Play Store**?</string>
     <string name="check_update_prompt_github">Vols activar la comprovació automàtica d’actualitzacions des de **GitHub**?</string>
-    <string name="update_source">Font d’actualitzacions</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">Testimoni de GitHub</string>
     <string name="github_token_description">Obtén límits de freqüència més alts a l’API de GitHub</string>
     <string name="update_track">Canal d’actualitzacions</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Versió nova disponible: %s</string>
     <string name="auto_update">Actualització automàtica</string>
     <string name="auto_update_description">Descarrega i instal·la automàticament les actualitzacions en segon pla</string>
-    <string name="fdroid_mirror">Rèplica d’F-Droid</string>
-    <string name="fdroid_mirror_test_all">Selecciona automàticament per latència</string>
-    <string name="fdroid_mirror_testing">Provant…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Error</string>
-    <string name="fdroid_mirror_add">Afegeix una rèplica</string>
-    <string name="fdroid_mirror_name_hint">Nom</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Personalitzada</string>
-    <string name="fdroid_mirror_invalid_url">URL no vàlid</string>
-    <string name="fdroid_mirror_add_action">Afegeix</string>
-    <string name="fdroid_mirror_delete">Elimina</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Instal·lació silenciosa</string>

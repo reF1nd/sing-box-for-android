@@ -276,9 +276,6 @@
     <string name="check_update_automatic">Αυτόματος έλεγχος ενημερώσεων</string>
     <string name="check_update_prompt_play">Θέλετε να ενεργοποιήσετε τον αυτόματο έλεγχο ενημερώσεων από το **Play Store**;</string>
     <string name="check_update_prompt_github">Θέλετε να ενεργοποιήσετε τον αυτόματο έλεγχο ενημερώσεων από το **GitHub**;</string>
-    <string name="update_source">Πηγή ενημερώσεων</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">Διακριτικό GitHub</string>
     <string name="github_token_description">Λήψη υψηλότερων ορίων ρυθμού για το GitHub API</string>
     <string name="update_track">Κανάλι ενημερώσεων</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">Νέα έκδοση διαθέσιμη: %s</string>
     <string name="auto_update">Αυτόματη ενημέρωση</string>
     <string name="auto_update_description">Αυτόματη λήψη και εγκατάσταση ενημερώσεων στο παρασκήνιο</string>
-    <string name="fdroid_mirror">Κατοπτρικός διακομιστής F-Droid</string>
-    <string name="fdroid_mirror_test_all">Αυτόματη επιλογή βάσει καθυστέρησης</string>
-    <string name="fdroid_mirror_testing">Δοκιμή…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">Απέτυχε</string>
-    <string name="fdroid_mirror_add">Προσθήκη κατοπτρικού διακομιστή</string>
-    <string name="fdroid_mirror_name_hint">Όνομα</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">Προσαρμοσμένο</string>
-    <string name="fdroid_mirror_invalid_url">Μη έγκυρο URL</string>
-    <string name="fdroid_mirror_add_action">Προσθήκη</string>
-    <string name="fdroid_mirror_delete">Διαγραφή</string>
 
     <!-- Silent Install -->
     <string name="silent_install">Σιωπηλή εγκατάσταση</string>

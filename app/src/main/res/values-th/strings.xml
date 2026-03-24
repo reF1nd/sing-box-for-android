@@ -276,9 +276,6 @@
     <string name="check_update_automatic">ตรวจหาอัปเดตอัตโนมัติ</string>
     <string name="check_update_prompt_play">คุณต้องการเปิดใช้การตรวจหาอัปเดตอัตโนมัติจาก **Play Store** หรือไม่</string>
     <string name="check_update_prompt_github">คุณต้องการเปิดใช้การตรวจหาอัปเดตอัตโนมัติจาก **GitHub** หรือไม่</string>
-    <string name="update_source">แหล่งอัปเดต</string>
-    <string name="update_source_github">GitHub</string>
-    <string name="update_source_fdroid">F-Droid</string>
     <string name="github_token">โทเค็น GitHub</string>
     <string name="github_token_description">รับขีดจำกัดอัตราการเรียก GitHub API ที่สูงขึ้น</string>
     <string name="update_track">ช่องทางการอัปเดต</string>
@@ -292,18 +289,6 @@
     <string name="new_version_available">มีเวอร์ชันใหม่: %s</string>
     <string name="auto_update">อัปเดตอัตโนมัติ</string>
     <string name="auto_update_description">ดาวน์โหลดและติดตั้งอัปเดตในเบื้องหลังโดยอัตโนมัติ</string>
-    <string name="fdroid_mirror">มิเรอร์ F-Droid</string>
-    <string name="fdroid_mirror_test_all">เลือกอัตโนมัติตามเวลาแฝง</string>
-    <string name="fdroid_mirror_testing">กำลังทดสอบ…</string>
-    <string name="fdroid_mirror_latency">%d ms</string>
-    <string name="fdroid_mirror_failed">ล้มเหลว</string>
-    <string name="fdroid_mirror_add">เพิ่มมิเรอร์</string>
-    <string name="fdroid_mirror_name_hint">ชื่อ</string>
-    <string name="fdroid_mirror_url_hint">URL</string>
-    <string name="fdroid_mirror_custom">กำหนดเอง</string>
-    <string name="fdroid_mirror_invalid_url">URL ไม่ถูกต้อง</string>
-    <string name="fdroid_mirror_add_action">เพิ่ม</string>
-    <string name="fdroid_mirror_delete">ลบ</string>
 
     <!-- Silent Install -->
     <string name="silent_install">ติดตั้งแบบเงียบ</string>
