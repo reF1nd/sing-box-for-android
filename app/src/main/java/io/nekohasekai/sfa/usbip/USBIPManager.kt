@@ -64,7 +64,7 @@ object USBIPManager {
             for (session in current) {
                 session.closed = true
                 for (bridge in session.bridges.values) bridge.close()
-                runCatching { session.session.use { it.goClose() } }
+                closeProviderSession(session.session)
             }
             synchronized(access) { endErrors.clear() }
             publish()
@@ -123,7 +123,7 @@ object USBIPManager {
         val libboxSession = checkNotNull(CommandTarget.useStandaloneClient { it.provideUSBDevices(handler(serverTag)) })
         synchronized(access) {
             sessions[serverTag]?.let {
-                runCatching { libboxSession.use { s -> s.goClose() } }
+                closeProviderSession(libboxSession)
                 return it
             }
             val session = ServerSession(serverTag, libboxSession)
@@ -193,7 +193,7 @@ object USBIPManager {
                 session.bridges.values.toList().also { session.bridges.clear() }
             }
         for (bridge in bridges) bridge.close()
-        runCatching { session.session.use { it.goClose() } }
+        closeProviderSession(session.session)
         synchronized(access) { sessions.remove(serverTag) }
         publish()
         stopServiceIfIdle()
@@ -225,9 +225,17 @@ object USBIPManager {
                 }
             }
         if (empty) {
-            runCatching { session.session.use { it.goClose() } }
+            closeProviderSession(session.session)
             publish()
             stopServiceIfIdle()
+        }
+    }
+
+    private fun closeProviderSession(session: USBProviderSession) {
+        scope.launch {
+            runCatching {
+                session.use { it.goClose() }
+            }
         }
     }
 

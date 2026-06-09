@@ -6,7 +6,9 @@ import io.nekohasekai.libbox.TailscalePingResult
 import io.nekohasekai.libbox.TailscalePingSession
 import io.nekohasekai.sfa.compose.base.BaseViewModel
 import io.nekohasekai.sfa.utils.CommandTarget
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -24,13 +26,23 @@ data class TailscalePingState(
 
 class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
     private val maxHistorySize = 30
-
-    @Volatile
+    private val sessionLock = Any()
     private var pingSession: TailscalePingSession? = null
+    private var sessionGeneration = 0L
+    private var sessionActive = false
 
     override fun createInitialState() = TailscalePingState()
 
     fun startPing(endpointTag: String, peerIP: String) {
+        val previous: TailscalePingSession?
+        val generation: Long
+        synchronized(sessionLock) {
+            generation = ++sessionGeneration
+            sessionActive = true
+            previous = pingSession
+            pingSession = null
+        }
+        previous?.let(::closeSessionAsync)
         updateState {
             copy(
                 isRunning = true,
@@ -50,7 +62,7 @@ class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
                             object : TailscalePingHandler {
                                 override fun onPingResult(result: TailscalePingResult) {
                                     viewModelScope.launch {
-                                        if (!currentState.isRunning) return@launch
+                                        if (!isCurrentSession(generation)) return@launch
                                         if (result.error.isNotEmpty()) {
                                             updateState { copy(error = result.error) }
                                             return@launch
@@ -77,37 +89,70 @@ class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
 
                                 override fun onError(message: String) {
                                     viewModelScope.launch {
-                                        if (!currentState.isRunning) return@launch
+                                        if (!closeCurrentSessionIfMatches(generation)) return@launch
                                         updateState { copy(isRunning = false) }
-                                        val current = pingSession
-                                        pingSession = null
-                                        runCatching { current?.use { it.goClose() } }
                                     }
                                 }
                             },
                         )
                     }
-                if (!currentState.isRunning) {
-                    runCatching { session?.use { it.goClose() } }
-                    return@launch
+                if (session != null) {
+                    setCurrentSession(generation, session)
                 }
-                pingSession = session
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    if (!currentState.isRunning) return@withContext
+                    if (!closeCurrentSessionIfMatches(generation)) return@withContext
                     updateState { copy(isRunning = false) }
-                    val current = pingSession
-                    pingSession = null
-                    runCatching { current?.use { it.goClose() } }
                 }
             }
         }
     }
 
+    private fun isCurrentSession(generation: Long): Boolean = synchronized(sessionLock) {
+        sessionGeneration == generation && sessionActive
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun closeSessionAsync(session: TailscalePingSession) {
+        GlobalScope.launch(Dispatchers.IO) {
+            runCatching { session.use { it.goClose() } }
+        }
+    }
+
+    private fun closeCurrentSessionIfMatches(generation: Long): Boolean {
+        val current: TailscalePingSession?
+        synchronized(sessionLock) {
+            if (sessionGeneration != generation || !sessionActive) return false
+            sessionActive = false
+            current = pingSession
+            pingSession = null
+        }
+        current?.let(::closeSessionAsync)
+        return true
+    }
+
+    private fun setCurrentSession(generation: Long, session: TailscalePingSession) {
+        val toClose: TailscalePingSession? = synchronized(sessionLock) {
+            if (sessionGeneration == generation && sessionActive) {
+                val previous = pingSession
+                pingSession = session
+                previous
+            } else {
+                session
+            }
+        }
+        toClose?.let(::closeSessionAsync)
+    }
+
     fun stopPing() {
-        val current = pingSession
-        pingSession = null
-        runCatching { current?.use { it.goClose() } }
+        val current: TailscalePingSession?
+        synchronized(sessionLock) {
+            sessionGeneration++
+            sessionActive = false
+            current = pingSession
+            pingSession = null
+        }
+        current?.let(::closeSessionAsync)
         updateState { copy(isRunning = false) }
     }
 

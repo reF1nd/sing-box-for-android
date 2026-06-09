@@ -42,6 +42,10 @@ import io.nekohasekai.libbox.VPNBrowserCookie
 import io.nekohasekai.libbox.VPNBrowserRequest
 import io.nekohasekai.libbox.VPNBrowserResult
 import io.nekohasekai.sfa.R
+import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +110,15 @@ private class VPNWebViewBrowser(
     companion object {
         private const val FINAL_COOKIE_RETRY_COUNT = 30
         private const val COOKIE_POLL_DELAY_MILLIS = 100L
+
+        @OptIn(DelicateCoroutinesApi::class)
+        private fun flushCookies(cookieManager: CookieManager) {
+            GlobalScope.launch(Dispatchers.IO) {
+                runCatching {
+                    cookieManager.flush()
+                }
+            }
+        }
     }
 
     private var container: FrameLayout? = null
@@ -277,7 +290,7 @@ private class VPNWebViewBrowser(
         for (view in navigationStates.keys.toList()) {
             removeWebView(view)
         }
-        if (rootWebView != null) cookieManager.flush()
+        if (rootWebView != null) flushCookies(cookieManager)
         rootWebView = null
         container = null
     }
@@ -305,7 +318,7 @@ private class VPNWebViewBrowser(
                 if (!finished) {
                     remainingRequests--
                     if (remainingRequests == 0) {
-                        cookieManager.flush()
+                        flushCookies(cookieManager)
                         loadCookieLogin(view)
                     }
                 }

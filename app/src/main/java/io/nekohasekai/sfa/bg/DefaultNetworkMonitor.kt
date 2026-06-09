@@ -38,6 +38,8 @@ object DefaultNetworkMonitor {
 
     suspend fun stop() {
         DefaultNetworkListener.stop(this)
+        defaultNetwork = null
+        setListener(null)
     }
 
     suspend fun require(): Network {

@@ -10,7 +10,9 @@ import io.nekohasekai.libbox.STUNTestSession
 import io.nekohasekai.libbox.newSTUNTest
 import io.nekohasekai.sfa.compose.base.BaseViewModel
 import io.nekohasekai.sfa.utils.CommandTarget
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -27,11 +29,11 @@ data class STUNTestState(
 )
 
 class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
-    @Volatile
+    private val sessionLock = Any()
     private var standaloneTest: io.nekohasekai.libbox.STUNTest? = null
-
-    @Volatile
     private var stunSession: STUNTestSession? = null
+    private var sessionGeneration = 0L
+    private var sessionActive = false
 
     override fun createInitialState() = STUNTestState()
 
@@ -49,6 +51,19 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
     }
 
     fun startTest(vpnRunning: Boolean) {
+        val previousSession: STUNTestSession?
+        val previousStandalone: io.nekohasekai.libbox.STUNTest?
+        val generation: Long
+        synchronized(sessionLock) {
+            generation = ++sessionGeneration
+            sessionActive = true
+            previousSession = stunSession
+            stunSession = null
+            previousStandalone = standaloneTest
+            standaloneTest = null
+        }
+        previousSession?.let(::closeSessionAsync)
+        previousStandalone?.let(::cancelStandaloneTestAsync)
         updateState {
             copy(
                 phase = -1,
@@ -63,7 +78,7 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
 
         val server = currentState.server
         val outboundTag = currentState.selectedOutbound
-        val handler = createHandler()
+        val handler = createHandler(generation)
 
         if (vpnRunning) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -72,45 +87,110 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
                         CommandTarget.useStandaloneClient {
                             it.startSTUNTest(server, outboundTag, handler)
                         }
-                    if (!currentState.isRunning) {
-                        runCatching { session?.use { it.goClose() } }
-                        return@launch
+                    if (session != null) {
+                        setCurrentSession(generation, session)
                     }
-                    stunSession = session
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        if (!currentState.isRunning) return@withContext
+                        if (!closeCurrentSessionIfMatches(generation)) return@withContext
                         updateState { copy(isRunning = false) }
-                        val currentSession = stunSession
-                        stunSession = null
-                        runCatching { currentSession?.use { it.goClose() } }
                         sendError(e)
                     }
                 }
             }
         } else {
             val test = checkNotNull(newSTUNTest())
-            standaloneTest = test
+            val installed = synchronized(sessionLock) {
+                if (sessionGeneration == generation && sessionActive) {
+                    standaloneTest = test
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!installed) {
+                cancelStandaloneTestAsync(test)
+                return
+            }
             launch {
                 withContext(Dispatchers.IO) {
-                    if (standaloneTest !== test) return@withContext
+                    val isOwner = synchronized(sessionLock) {
+                        standaloneTest === test && sessionGeneration == generation && sessionActive
+                    }
+                    if (!isOwner) return@withContext
                     try {
                         test.start(server, handler)
                     } catch (e: IllegalStateException) {
-                        if (standaloneTest === test) throw e
+                        val stillOwner = synchronized(sessionLock) {
+                            standaloneTest === test && sessionGeneration == generation && sessionActive
+                        }
+                        if (stillOwner) throw e
                     }
                 }
             }
         }
     }
 
+    private fun isCurrentSession(generation: Long): Boolean = synchronized(sessionLock) {
+        sessionGeneration == generation && sessionActive
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun closeSessionAsync(session: STUNTestSession) {
+        GlobalScope.launch(Dispatchers.IO) {
+            runCatching { session.use { it.goClose() } }
+        }
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun cancelStandaloneTestAsync(test: io.nekohasekai.libbox.STUNTest) {
+        GlobalScope.launch(Dispatchers.IO) {
+            runCatching { test.use { it.cancel() } }
+        }
+    }
+
+    private fun closeCurrentSessionIfMatches(generation: Long): Boolean {
+        val currentSession: STUNTestSession?
+        val currentStandalone: io.nekohasekai.libbox.STUNTest?
+        synchronized(sessionLock) {
+            if (sessionGeneration != generation || !sessionActive) return false
+            sessionActive = false
+            currentSession = stunSession
+            stunSession = null
+            currentStandalone = standaloneTest
+            standaloneTest = null
+        }
+        currentSession?.let(::closeSessionAsync)
+        currentStandalone?.let(::cancelStandaloneTestAsync)
+        return true
+    }
+
+    private fun setCurrentSession(generation: Long, session: STUNTestSession) {
+        val toClose: STUNTestSession? = synchronized(sessionLock) {
+            if (sessionGeneration == generation && sessionActive) {
+                val previous = stunSession
+                stunSession = session
+                previous
+            } else {
+                session
+            }
+        }
+        toClose?.let(::closeSessionAsync)
+    }
+
     fun cancelTest() {
-        val currentSession = stunSession
-        stunSession = null
-        runCatching { currentSession?.use { it.goClose() } }
-        val currentTest = standaloneTest
-        standaloneTest = null
-        runCatching { currentTest?.use { it.cancel() } }
+        val currentSession: STUNTestSession?
+        val currentStandalone: io.nekohasekai.libbox.STUNTest?
+        synchronized(sessionLock) {
+            sessionGeneration++
+            sessionActive = false
+            currentSession = stunSession
+            stunSession = null
+            currentStandalone = standaloneTest
+            standaloneTest = null
+        }
+        currentSession?.let(::closeSessionAsync)
+        currentStandalone?.let(::cancelStandaloneTestAsync)
         updateState { copy(isRunning = false) }
     }
 
@@ -119,11 +199,11 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
         super.onCleared()
     }
 
-    private fun createHandler(): STUNTestHandler {
+    private fun createHandler(generation: Long): STUNTestHandler {
         return object : STUNTestHandler {
             override fun onProgress(progress: STUNTestProgress) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!isCurrentSession(generation)) return@launch
                     updateState {
                         copy(
                             phase = progress.phase,
@@ -138,7 +218,7 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
 
             override fun onResult(result: STUNTestResult) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!closeCurrentSessionIfMatches(generation)) return@launch
                     updateState {
                         copy(
                             phase = STUNPhaseDone,
@@ -150,25 +230,13 @@ class STUNTestViewModel : BaseViewModel<STUNTestState, Nothing>() {
                             natTypeSupported = result.natTypeSupported,
                         )
                     }
-                    val currentTest = standaloneTest
-                    standaloneTest = null
-                    runCatching { currentTest?.use { it.cancel() } }
-                    val currentSession = stunSession
-                    stunSession = null
-                    runCatching { currentSession?.use { it.goClose() } }
                 }
             }
 
             override fun onError(message: String) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!closeCurrentSessionIfMatches(generation)) return@launch
                     updateState { copy(isRunning = false) }
-                    val currentTest = standaloneTest
-                    standaloneTest = null
-                    runCatching { currentTest?.use { it.cancel() } }
-                    val currentSession = stunSession
-                    stunSession = null
-                    runCatching { currentSession?.use { it.goClose() } }
                     if (message.isNotEmpty()) {
                         sendErrorMessage(message)
                     }

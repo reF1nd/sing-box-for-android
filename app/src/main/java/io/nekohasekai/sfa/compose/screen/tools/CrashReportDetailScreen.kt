@@ -104,8 +104,8 @@ fun CrashReportDetailScreen(navController: NavController, reportId: String) {
 
     LaunchedEffect(report) {
         if (report != null) {
-            withContext(Dispatchers.IO) {
-                files = CrashReportManager.availableFiles(report)
+            files = withContext(Dispatchers.IO) {
+                CrashReportManager.availableFiles(report)
             }
             CrashReportManager.markAsRead(report)
         }
@@ -290,8 +290,8 @@ fun CrashReportMetadataScreen(navController: NavController, reportId: String) {
 
     LaunchedEffect(report) {
         if (report != null) {
-            withContext(Dispatchers.IO) {
-                entries = loadMetadataEntries(report)
+            entries = withContext(Dispatchers.IO) {
+                loadMetadataEntries(report)
             }
         }
         isLoading = false
@@ -409,10 +409,12 @@ fun CrashReportFileContentScreen(navController: NavController, reportId: String,
     val kind = runCatching { CrashReportFile.Kind.valueOf(fileKind) }.getOrNull()
     LaunchedEffect(report, kind) {
         if (report != null && kind != null) {
-            withContext(Dispatchers.IO) {
-                file = CrashReportManager.availableFiles(report).find { it.kind == kind }
-                content = file?.let(CrashReportManager::loadFileContent).orEmpty()
+            val (loadedFile, loadedContent) = withContext(Dispatchers.IO) {
+                val found = CrashReportManager.availableFiles(report).find { it.kind == kind }
+                found to (found?.let(CrashReportManager::loadFileContent).orEmpty())
             }
+            file = loadedFile
+            content = loadedContent
         }
         isLoading = false
     }

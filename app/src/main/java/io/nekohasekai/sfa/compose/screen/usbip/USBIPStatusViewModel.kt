@@ -7,8 +7,15 @@ import io.nekohasekai.libbox.USBIPServerStatusSubscription
 import io.nekohasekai.libbox.USBIPServerStatusUpdate
 import io.nekohasekai.libbox.USBSharedDevice
 import io.nekohasekai.sfa.compose.base.BaseViewModel
+import io.nekohasekai.sfa.constant.Status
+import io.nekohasekai.sfa.utils.AppLifecycleObserver
 import io.nekohasekai.sfa.utils.CommandTarget
+import io.nekohasekai.sfa.utils.RemoteControlManager
+import io.nekohasekai.sfa.utils.StreamSubscription
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 data class UsbSharedInterfaceData(
@@ -57,13 +64,44 @@ class USBIPStatusViewModel : BaseViewModel<USBIPStatusState, Nothing>() {
         private const val MIN_API_VERSION_USBIP = 2
     }
 
-    @Volatile
-    private var subscription: USBIPServerStatusSubscription? = null
+    private val statusSubscription = StreamSubscription<USBIPServerStatusSubscription> { it.use { sub -> sub.goClose() } }
+
+    private val routeActiveFlow = MutableStateFlow(false)
+    private val serviceStatusFlow = MutableStateFlow(Status.Stopped)
 
     override fun createInitialState() = USBIPStatusState()
 
+    init {
+        viewModelScope.launch {
+            combine(
+                AppLifecycleObserver.isForeground,
+                RemoteControlManager.remoteServer,
+                routeActiveFlow,
+                serviceStatusFlow,
+            ) { foreground, remoteServer, routeActive, status ->
+                SubscriptionTarget(
+                    active = foreground && routeActive && (remoteServer != null || status == Status.Started),
+                    remoteServerId = remoteServer?.id,
+                )
+            }.distinctUntilChanged().collect { target ->
+                cancel()
+                if (target.active) {
+                    subscribe()
+                }
+            }
+        }
+    }
+
+    private data class SubscriptionTarget(val active: Boolean, val remoteServerId: Long?)
+
+    fun updateRouteState(active: Boolean, status: Status) {
+        routeActiveFlow.value = active
+        serviceStatusFlow.value = status
+    }
+
     fun subscribe() {
         if (currentState.isSubscribed) return
+        val token = statusSubscription.open()
         updateState { copy(isSubscribed = true) }
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -71,54 +109,45 @@ class USBIPStatusViewModel : BaseViewModel<USBIPStatusState, Nothing>() {
                 val session = CommandTarget.useStandaloneClient { client ->
                     if (client.getAPIVersion() < MIN_API_VERSION_USBIP) {
                         viewModelScope.launch {
+                            if (!statusSubscription.discard(token)) return@launch
                             updateState { copy(servers = emptyList(), isSubscribed = false) }
-                            subscription = null
                         }
-                        return@launch
+                        return@useStandaloneClient null
                     }
                     client.subscribeUSBIPServerStatus(
                         object : USBIPServerStatusHandler {
                             override fun onStatusUpdate(status: USBIPServerStatusUpdate) {
                                 val servers = convertUpdate(status)
                                 viewModelScope.launch {
-                                    if (!currentState.isSubscribed) return@launch
+                                    if (!statusSubscription.isCurrent(token) || !currentState.isSubscribed) return@launch
                                     updateState { copy(servers = servers) }
                                 }
                             }
 
                             override fun onError(message: String) {
                                 viewModelScope.launch {
-                                    if (!currentState.isSubscribed) return@launch
+                                    if (!statusSubscription.discard(token)) return@launch
                                     updateState { copy(servers = emptyList(), isSubscribed = false) }
-                                    val current = subscription
-                                    subscription = null
-                                    runCatching { current?.use { it.goClose() } }
                                     sendErrorMessage(message)
                                 }
                             }
                         },
                     )
                 }
-                if (!currentState.isSubscribed) {
-                    runCatching { session?.use { it.goClose() } }
-                    return@launch
+                if (session != null) {
+                    statusSubscription.store(token, session)
                 }
-                subscription = session
             } catch (_: Exception) {
                 viewModelScope.launch {
+                    if (!statusSubscription.discard(token)) return@launch
                     updateState { copy(servers = emptyList(), isSubscribed = false) }
-                    val current = subscription
-                    subscription = null
-                    runCatching { current?.use { it.goClose() } }
                 }
             }
         }
     }
 
     fun cancel() {
-        val current = subscription
-        subscription = null
-        runCatching { current?.use { it.goClose() } }
+        statusSubscription.close()
         updateState { copy(servers = emptyList(), isSubscribed = false) }
     }
 

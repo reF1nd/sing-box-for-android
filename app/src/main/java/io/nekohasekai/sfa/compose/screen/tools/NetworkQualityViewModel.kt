@@ -13,7 +13,9 @@ import io.nekohasekai.libbox.newNetworkQualityTest
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.base.BaseViewModel
 import io.nekohasekai.sfa.utils.CommandTarget
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -43,11 +45,11 @@ data class NetworkQualityState(
 )
 
 class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
-    @Volatile
+    private val sessionLock = Any()
     private var standaloneTest: io.nekohasekai.libbox.NetworkQualityTest? = null
-
-    @Volatile
     private var nqSession: NetworkQualityTestSession? = null
+    private var sessionGeneration = 0L
+    private var sessionActive = false
 
     override fun createInitialState() = NetworkQualityState()
 
@@ -96,6 +98,19 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
     }
 
     private fun startTest(vpnRunning: Boolean) {
+        val previousSession: NetworkQualityTestSession?
+        val previousStandalone: io.nekohasekai.libbox.NetworkQualityTest?
+        val generation: Long
+        synchronized(sessionLock) {
+            generation = ++sessionGeneration
+            sessionActive = true
+            previousSession = nqSession
+            nqSession = null
+            previousStandalone = standaloneTest
+            standaloneTest = null
+        }
+        previousSession?.let(::closeSessionAsync)
+        previousStandalone?.let(::cancelStandaloneTestAsync)
         updateState {
             copy(
                 phase = -1,
@@ -117,7 +132,7 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
         val serial = currentState.serial
         val http3 = currentState.http3
         val maxRuntimeSeconds = currentState.maxRuntime.seconds
-        val handler = createHandler()
+        val handler = createHandler(generation)
 
         if (vpnRunning) {
             viewModelScope.launch(Dispatchers.IO) {
@@ -133,45 +148,110 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
                                 handler,
                             )
                         }
-                    if (!currentState.isRunning) {
-                        runCatching { session?.use { it.goClose() } }
-                        return@launch
+                    if (session != null) {
+                        setCurrentSession(generation, session)
                     }
-                    nqSession = session
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        if (!currentState.isRunning) return@withContext
+                        if (!closeCurrentSessionIfMatches(generation)) return@withContext
                         updateState { copy(isRunning = false) }
-                        val currentSession = nqSession
-                        nqSession = null
-                        runCatching { currentSession?.use { it.goClose() } }
                         sendError(e)
                     }
                 }
             }
         } else {
             val test = checkNotNull(newNetworkQualityTest())
-            standaloneTest = test
+            val installed = synchronized(sessionLock) {
+                if (sessionGeneration == generation && sessionActive) {
+                    standaloneTest = test
+                    true
+                } else {
+                    false
+                }
+            }
+            if (!installed) {
+                cancelStandaloneTestAsync(test)
+                return
+            }
             launch {
                 withContext(Dispatchers.IO) {
-                    if (standaloneTest !== test) return@withContext
+                    val isOwner = synchronized(sessionLock) {
+                        standaloneTest === test && sessionGeneration == generation && sessionActive
+                    }
+                    if (!isOwner) return@withContext
                     try {
                         test.start(configURL, serial, maxRuntimeSeconds, http3, handler)
                     } catch (e: IllegalStateException) {
-                        if (standaloneTest === test) throw e
+                        val stillOwner = synchronized(sessionLock) {
+                            standaloneTest === test && sessionGeneration == generation && sessionActive
+                        }
+                        if (stillOwner) throw e
                     }
                 }
             }
         }
     }
 
+    private fun isCurrentSession(generation: Long): Boolean = synchronized(sessionLock) {
+        sessionGeneration == generation && sessionActive
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun closeSessionAsync(session: NetworkQualityTestSession) {
+        GlobalScope.launch(Dispatchers.IO) {
+            runCatching { session.use { it.goClose() } }
+        }
+    }
+
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun cancelStandaloneTestAsync(test: io.nekohasekai.libbox.NetworkQualityTest) {
+        GlobalScope.launch(Dispatchers.IO) {
+            runCatching { test.use { it.cancel() } }
+        }
+    }
+
+    private fun closeCurrentSessionIfMatches(generation: Long): Boolean {
+        val currentSession: NetworkQualityTestSession?
+        val currentStandalone: io.nekohasekai.libbox.NetworkQualityTest?
+        synchronized(sessionLock) {
+            if (sessionGeneration != generation || !sessionActive) return false
+            sessionActive = false
+            currentSession = nqSession
+            nqSession = null
+            currentStandalone = standaloneTest
+            standaloneTest = null
+        }
+        currentSession?.let(::closeSessionAsync)
+        currentStandalone?.let(::cancelStandaloneTestAsync)
+        return true
+    }
+
+    private fun setCurrentSession(generation: Long, session: NetworkQualityTestSession) {
+        val toClose: NetworkQualityTestSession? = synchronized(sessionLock) {
+            if (sessionGeneration == generation && sessionActive) {
+                val previous = nqSession
+                nqSession = session
+                previous
+            } else {
+                session
+            }
+        }
+        toClose?.let(::closeSessionAsync)
+    }
+
     fun cancelTest() {
-        val currentSession = nqSession
-        nqSession = null
-        runCatching { currentSession?.use { it.goClose() } }
-        val currentTest = standaloneTest
-        standaloneTest = null
-        runCatching { currentTest?.use { it.cancel() } }
+        val currentSession: NetworkQualityTestSession?
+        val currentStandalone: io.nekohasekai.libbox.NetworkQualityTest?
+        synchronized(sessionLock) {
+            sessionGeneration++
+            sessionActive = false
+            currentSession = nqSession
+            nqSession = null
+            currentStandalone = standaloneTest
+            standaloneTest = null
+        }
+        currentSession?.let(::closeSessionAsync)
+        currentStandalone?.let(::cancelStandaloneTestAsync)
         updateState { copy(isRunning = false) }
     }
 
@@ -180,11 +260,11 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
         super.onCleared()
     }
 
-    private fun createHandler(): NetworkQualityTestHandler {
+    private fun createHandler(generation: Long): NetworkQualityTestHandler {
         return object : NetworkQualityTestHandler {
             override fun onProgress(progress: NetworkQualityProgress) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!isCurrentSession(generation)) return@launch
                     updateState {
                         copy(
                             phase = progress.phase,
@@ -204,7 +284,7 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
 
             override fun onResult(result: NetworkQualityResult) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!closeCurrentSessionIfMatches(generation)) return@launch
                     updateState {
                         copy(
                             phase = NetworkQualityPhaseDone,
@@ -220,25 +300,13 @@ class NetworkQualityViewModel : BaseViewModel<NetworkQualityState, Nothing>() {
                             isRunning = false,
                         )
                     }
-                    val currentTest = standaloneTest
-                    standaloneTest = null
-                    runCatching { currentTest?.use { it.cancel() } }
-                    val currentSession = nqSession
-                    nqSession = null
-                    runCatching { currentSession?.use { it.goClose() } }
                 }
             }
 
             override fun onError(message: String) {
                 viewModelScope.launch {
-                    if (!currentState.isRunning) return@launch
+                    if (!closeCurrentSessionIfMatches(generation)) return@launch
                     updateState { copy(isRunning = false) }
-                    val currentTest = standaloneTest
-                    standaloneTest = null
-                    runCatching { currentTest?.use { it.cancel() } }
-                    val currentSession = nqSession
-                    nqSession = null
-                    runCatching { currentSession?.use { it.goClose() } }
                     if (message.isNotEmpty()) {
                         sendErrorMessage(message)
                     }
