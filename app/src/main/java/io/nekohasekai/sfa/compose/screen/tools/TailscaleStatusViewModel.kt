@@ -94,9 +94,15 @@ class TailscaleStatusViewModel : BaseViewModel<TailscaleStatusState, Nothing>() 
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val client = CommandTarget.standaloneClient()
-                val supportsReauthenticate = client.getAPIVersion() >= MIN_API_VERSION_REAUTHENTICATE
+                val supportsReauthenticate = runCatching {
+                    client.getAPIVersion() >= MIN_API_VERSION_REAUTHENTICATE
+                }.getOrDefault(false)
                 viewModelScope.launch {
-                    if (!currentState.isSubscribed) return@launch
+                    if (!statusSubscription.isCurrent(token) ||
+                        !currentState.isSubscribed
+                    ) {
+                        return@launch
+                    }
                     updateState { copy(supportsReauthenticate = supportsReauthenticate) }
                 }
                 val session = client
@@ -104,17 +110,25 @@ class TailscaleStatusViewModel : BaseViewModel<TailscaleStatusState, Nothing>() 
                         override fun onStatusUpdate(status: TailscaleStatusUpdate) {
                             val endpoints = convertUpdate(status)
                             viewModelScope.launch {
-                                if (!currentState.isSubscribed) return@launch
+                                if (!statusSubscription.isCurrent(token) ||
+                                    !currentState.isSubscribed
+                                ) {
+                                    return@launch
+                                }
                                 updateState { copy(endpoints = endpoints, hasUpdate = true) }
                             }
                         }
 
                         override fun onError(message: String) {
-                            statusSubscription.discard(token)
                             viewModelScope.launch {
-                                if (!currentState.isSubscribed) return@launch
+                                if (!statusSubscription.discard(token)) return@launch
                                 updateState {
-                                    copy(endpoints = emptyList(), isSubscribed = false, hasUpdate = false, supportsReauthenticate = false)
+                                    copy(
+                                        endpoints = emptyList(),
+                                        isSubscribed = false,
+                                        hasUpdate = false,
+                                        supportsReauthenticate = false,
+                                    )
                                 }
                                 sendErrorMessage(message)
                             }
@@ -123,8 +137,14 @@ class TailscaleStatusViewModel : BaseViewModel<TailscaleStatusState, Nothing>() 
                 statusSubscription.store(token, session)
             } catch (_: Exception) {
                 viewModelScope.launch {
+                    if (!statusSubscription.discard(token)) return@launch
                     updateState {
-                        copy(endpoints = emptyList(), isSubscribed = false, hasUpdate = false, supportsReauthenticate = false)
+                        copy(
+                            endpoints = emptyList(),
+                            isSubscribed = false,
+                            hasUpdate = false,
+                            supportsReauthenticate = false,
+                        )
                     }
                 }
             }
