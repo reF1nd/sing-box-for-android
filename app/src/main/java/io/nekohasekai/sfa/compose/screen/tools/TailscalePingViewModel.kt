@@ -26,13 +26,23 @@ data class TailscalePingState(
 
 class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
     private val maxHistorySize = 30
+    private val sessionLock = Any()
     private var pingSession: TailscalePingSession? = null
     private var sessionGeneration = 0L
+    private var sessionActive = false
 
     override fun createInitialState() = TailscalePingState()
 
     fun startPing(endpointTag: String, peerIP: String) {
-        val generation = ++sessionGeneration
+        val previous: TailscalePingSession?
+        val generation: Long
+        synchronized(sessionLock) {
+            generation = ++sessionGeneration
+            sessionActive = true
+            previous = pingSession
+            pingSession = null
+        }
+        previous?.let(::closeSessionAsync)
         updateState {
             copy(
                 isRunning = true,
@@ -44,7 +54,7 @@ class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                pingSession =
+                val newSession =
                     CommandTarget.standaloneClient()
                         .startTailscalePing(
                             endpointTag,
@@ -80,29 +90,28 @@ class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
 
                                 override fun onError(message: String?) {
                                     viewModelScope.launch {
-                                        if (!isCurrentSession(generation)) return@launch
+                                        if (!closeCurrentSessionIfMatches(generation)) return@launch
                                         updateState { copy(isRunning = false) }
-                                        pingSession = null
                                     }
                                 }
                             },
                         )
+                setCurrentSession(generation, newSession)
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    if (!isCurrentSession(generation)) return@withContext
+                    if (!closeCurrentSessionIfMatches(generation)) return@withContext
                     updateState { copy(isRunning = false) }
-                    pingSession = null
                 }
             }
         }
     }
 
-    private fun isCurrentSession(generation: Long): Boolean = sessionGeneration == generation && currentState.isRunning
+    private fun isCurrentSession(generation: Long): Boolean = synchronized(sessionLock) {
+        sessionGeneration == generation && sessionActive
+    }
 
     @OptIn(DelicateCoroutinesApi::class)
-    private fun closePingSession() {
-        val session = pingSession ?: return
-        pingSession = null
+    private fun closeSessionAsync(session: TailscalePingSession) {
         GlobalScope.launch(Dispatchers.IO) {
             runCatching {
                 session.close()
@@ -110,9 +119,40 @@ class TailscalePingViewModel : BaseViewModel<TailscalePingState, Nothing>() {
         }
     }
 
+    private fun closeCurrentSessionIfMatches(generation: Long): Boolean {
+        val current: TailscalePingSession?
+        synchronized(sessionLock) {
+            if (sessionGeneration != generation || !sessionActive) return false
+            sessionActive = false
+            current = pingSession
+            pingSession = null
+        }
+        current?.let(::closeSessionAsync)
+        return true
+    }
+
+    private fun setCurrentSession(generation: Long, session: TailscalePingSession) {
+        val toClose: TailscalePingSession? = synchronized(sessionLock) {
+            if (sessionGeneration == generation && sessionActive) {
+                val previous = pingSession
+                pingSession = session
+                previous
+            } else {
+                session
+            }
+        }
+        toClose?.let(::closeSessionAsync)
+    }
+
     fun stopPing() {
-        sessionGeneration++
-        closePingSession()
+        val current: TailscalePingSession?
+        synchronized(sessionLock) {
+            sessionGeneration++
+            sessionActive = false
+            current = pingSession
+            pingSession = null
+        }
+        current?.let(::closeSessionAsync)
         updateState { copy(isRunning = false) }
     }
 
