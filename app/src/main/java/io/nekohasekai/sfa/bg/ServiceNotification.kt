@@ -49,6 +49,9 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         CommandClient(GlobalScope, CommandClient.ConnectionType.Status, this, localOnly = true)
     private var receiverRegistered = false
 
+    @Volatile
+    private var lastNotifiedContent: String? = null
+
     private val notificationBuilder by lazy {
         NotificationCompat.Builder(service, notificationChannel).setShowWhen(false).setOngoing(true)
             .setContentTitle("sing-box").setOnlyAlertOnce(true)
@@ -82,6 +85,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     }
 
     fun show(lastProfileName: String, @StringRes contentTextId: Int) {
+        lastNotifiedContent = null
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Application.notification.createNotificationChannel(
                 NotificationChannel(
@@ -122,6 +126,10 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     override fun updateStatus(status: StatusMessage) {
         val content =
             formatBytes(status.uplink) + "/s ↑\t" + formatBytes(status.downlink) + "/s ↓"
+        if (content == lastNotifiedContent) {
+            return
+        }
+        lastNotifiedContent = content
         Application.notificationManager.notify(
             notificationId,
             notificationBuilder.setContentText(content).build(),
@@ -141,6 +149,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
     }
 
     fun close() {
+        lastNotifiedContent = null
         commandClient.disconnect()
         ServiceCompat.stopForeground(service, ServiceCompat.STOP_FOREGROUND_REMOVE)
         if (receiverRegistered) {

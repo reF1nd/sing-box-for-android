@@ -15,6 +15,8 @@ import io.nekohasekai.sfa.utils.CommandClient
 import io.nekohasekai.sfa.utils.CommandTarget
 import io.nekohasekai.sfa.utils.RemoteControlManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -23,7 +25,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,24 +43,20 @@ sealed class ConnectionsEvent : ScreenEvent {
     data object AllConnectionsClosed : ConnectionsEvent()
 }
 
-class ConnectionsViewModel :
-    BaseViewModel<ConnectionsUiState, ConnectionsEvent>(),
-    CommandClient.Handler {
-    private val commandClient = CommandClient(
-        viewModelScope,
-        CommandClient.ConnectionType.Connections,
-        this,
-    )
-
+class ConnectionsViewModel : BaseViewModel<ConnectionsUiState, ConnectionsEvent>() {
     private val _serviceStatus = MutableStateFlow(Status.Stopped)
     val serviceStatus = _serviceStatus.asStateFlow()
     private var lastServiceStatus: Status = Status.Stopped
 
     private val _visibleCount = MutableStateFlow(0)
 
-    private var connectionsStore: Connections? = null
-    private val connectionsLock = Any()
-    private val connectionUpdates = MutableStateFlow(0L)
+    private val sessionManager = ConnectionSessionManager<Connections> { store ->
+        runCatching { store.close() }
+    }
+    private val retryBackoff = ConnectionRetryBackoff()
+    private var activeClient: CommandClient? = null
+    private var activeClientGeneration = 0L
+    private var retryJob: Job? = null
 
     override fun createInitialState() = ConnectionsUiState()
 
@@ -78,15 +75,55 @@ class ConnectionsViewModel :
                 val serviceReady = if (remoteServerId != null) remoteConnected else status == Status.Started
                 val shouldConnect = foreground && screenOn && visibleCount > 0 && serviceReady
                 shouldConnect to remoteServerId
-            }.distinctUntilChanged().collect { (shouldConnect, _) ->
+            }.distinctUntilChanged().collect { (shouldConnect, remoteServerId) ->
+                retryJob?.cancel()
+                retryJob = null
                 if (shouldConnect) {
-                    updateState { copy(isLoading = true) }
-                    commandClient.connect()
+                    startSession(isRemote = remoteServerId != null, resetBackoff = true)
                 } else {
-                    commandClient.disconnect()
+                    stopSession()
                 }
             }
         }
+    }
+
+    private fun startSession(isRemote: Boolean, resetBackoff: Boolean) {
+        val previousClient = activeClient
+        activeClient = null
+        activeClientGeneration = 0L
+        val (sessionGeneration, _) = sessionManager.beginSession(
+            isRemote = isRemote,
+            retryBackoff = if (resetBackoff) retryBackoff else null,
+        )
+        previousClient?.disconnect()
+        updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = true) }
+        val client = CommandClient(
+            viewModelScope,
+            CommandClient.ConnectionType.Connections,
+            SessionHandler(sessionGeneration),
+        )
+        activeClient = client
+        activeClientGeneration = sessionGeneration
+        client.connect()
+    }
+
+    private fun stopSession() {
+        val previousClient = activeClient
+        activeClient = null
+        activeClientGeneration = 0L
+        val revision = sessionManager.clearActiveSession(retryBackoff)
+        previousClient?.disconnect()
+        if (revision == sessionManager.currentRevision()) {
+            updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = false) }
+        }
+    }
+
+    private fun detachClientIfMatches(sessionGeneration: Long) {
+        if (activeClientGeneration != sessionGeneration) return
+        val client = activeClient
+        activeClient = null
+        activeClientGeneration = 0L
+        client?.disconnect()
     }
 
     fun setVisible(visible: Boolean) {
@@ -95,19 +132,23 @@ class ConnectionsViewModel :
 
     override fun onCleared() {
         super.onCleared()
-        commandClient.disconnect()
-        synchronized(connectionsLock) {
-            connectionsStore?.close()
-            connectionsStore = null
-        }
+        retryJob?.cancel()
+        retryJob = null
+        val previousClient = activeClient
+        activeClient = null
+        activeClientGeneration = 0L
+        sessionManager.clearActiveSession(retryBackoff)
+        previousClient?.disconnect()
     }
 
-    private suspend fun handleServiceStatusChange(status: Status) {
+    private fun handleServiceStatusChange(status: Status) {
         if (RemoteControlManager.remoteServer.value != null) {
             return
         }
         if (status != Status.Started) {
-            clearConnections()
+            retryJob?.cancel()
+            retryJob = null
+            stopSession()
         }
     }
 
@@ -168,48 +209,70 @@ class ConnectionsViewModel :
         }
     }
 
-    override fun onDisconnected() {
-        viewModelScope.launch { clearConnections() }
-    }
-
-    private suspend fun clearConnections() {
-        val revision = withContext(Dispatchers.Default) {
-            synchronized(connectionsLock) {
-                connectionsStore?.close()
-                connectionsStore = null
-                connectionUpdates.update { it + 1 }
-                connectionUpdates.value
+    private inner class SessionHandler(
+        private val sessionGeneration: Long,
+    ) : CommandClient.Handler {
+        override fun onDisconnected() {
+            val revision = sessionManager.onSessionDisconnected(sessionGeneration) ?: return
+            viewModelScope.launch {
+                if (sessionManager.isCurrent(sessionGeneration) && revision == sessionManager.currentRevision()) {
+                    updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = false) }
+                }
             }
         }
-        if (revision == connectionUpdates.value) {
-            updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = false) }
-        }
-    }
 
-    override fun writeConnectionEvents(events: ConnectionEvents) {
-        synchronized(connectionsLock) {
-            val store = connectionsStore ?: checkNotNull(newConnections()).also { connectionsStore = it }
-            store.applyEvents(events)
-            connectionUpdates.update { it + 1 }
+        override fun onConnectionError(message: String) {
+            val outcome = sessionManager.onSessionError(sessionGeneration, message, retryBackoff) ?: return
+            viewModelScope.launch {
+                val delayMillis = outcome.retryDelayMillis
+                if (delayMillis == null) {
+                    detachClientIfMatches(sessionGeneration)
+                    if (outcome.revision == sessionManager.currentRevision()) {
+                        updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = false) }
+                    }
+                    if (!outcome.isRemote && message.isNotBlank()) {
+                        sendError(Exception(message))
+                    }
+                    return@launch
+                }
+                if (!sessionManager.isCurrent(sessionGeneration)) return@launch
+                retryJob?.cancel()
+                updateState { copy(connections = emptyList(), hasActiveConnections = false, isLoading = true) }
+                retryJob = viewModelScope.launch {
+                    delay(delayMillis)
+                    if (sessionManager.isCurrent(sessionGeneration)) {
+                        startSession(isRemote = false, resetBackoff = false)
+                    }
+                }
+            }
+        }
+
+        override fun writeConnectionEvents(events: ConnectionEvents) {
+            sessionManager.applyEvent(
+                sessionGeneration = sessionGeneration,
+                createStore = { checkNotNull(newConnections()) },
+                apply = { store -> store.applyEvents(events) },
+                retryBackoff = retryBackoff,
+            )
         }
     }
 
     suspend fun collectConnections() {
         val query = uiState.map { Triple(it.stateFilter, it.sort, it.searchText) }.distinctUntilChanged()
-        combine(connectionUpdates, query) { revision, (filter, sort, search) ->
-            val page = synchronized(connectionsLock) {
-                connectionsStore?.query(filter.libboxValue, sort.libboxValue, search, 0)
+        combine(sessionManager.revisionUpdates, query) { revision, (filter, sort, search) ->
+            val page = sessionManager.withActiveStore { store ->
+                store.query(filter.libboxValue, sort.libboxValue, search, 0)
             }
             Triple(revision, page?.items?.map { Connection.from(it) }, page?.hasActive == true)
         }.flowOn(Dispatchers.Default).conflate().collect { (revision, items, hasActive) ->
-            if (items != null && revision == connectionUpdates.value) {
+            if (items != null && revision == sessionManager.currentRevision()) {
                 updateState { copy(connections = items, hasActiveConnections = hasActive, isLoading = false) }
             }
         }
     }
 
-    fun connectionDetails(id: String): Flow<Connection?> = connectionUpdates.map {
-        val connection = synchronized(connectionsLock) { connectionsStore?.get(id) }
+    fun connectionDetails(id: String): Flow<Connection?> = sessionManager.revisionUpdates.map {
+        val connection = sessionManager.withActiveStore { store -> store.get(id) }
         connection?.takeIf { it.id.isNotEmpty() }?.let { Connection.from(it) }
     }.flowOn(Dispatchers.Default)
 }
