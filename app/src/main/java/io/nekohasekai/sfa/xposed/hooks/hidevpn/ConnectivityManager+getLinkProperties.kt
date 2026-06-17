@@ -4,58 +4,71 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
 import android.os.Binder
-import de.robv.android.xposed.XposedBridge
-import de.robv.android.xposed.XposedHelpers
 import io.nekohasekai.sfa.xposed.HookErrorStore
 import io.nekohasekai.sfa.xposed.VpnSanitizer
 import io.nekohasekai.sfa.xposed.hooks.SafeMethodHook
 
-class HookConnectivityManagerGetLinkProperties(private val helper: ConnectivityServiceHookHelper) {
+class HookConnectivityManagerGetLinkProperties internal constructor(
+    private val helper: ConnectivityServiceHookHelper,
+    private val logWarn: (String, Throwable?) -> Unit,
+) {
+    constructor(helper: ConnectivityServiceHookHelper) : this(
+        helper = helper,
+        logWarn = { message, error -> HookErrorStore.w(SOURCE, message, error) },
+    )
+
     private companion object {
         private const val SOURCE = "HookGetLinkProperties"
     }
 
-    fun install() {
+    fun install(): Boolean {
+        var allInstalled = true
+
         if (helper.sdkInt >= 30) {
             try {
                 hookLinkPropertiesRestricted()
             } catch (e: Throwable) {
-                HookErrorStore.w(SOURCE, "hookLinkPropertiesRestricted failed: ${e.message}", e)
+                allInstalled = false
+                logWarn("hookLinkPropertiesRestricted failed: ${e.message}", e)
             }
         }
 
         try {
             hookGetLinkProperties()
         } catch (e: Throwable) {
-            HookErrorStore.w(SOURCE, "hookGetLinkProperties failed: ${e.message}", e)
+            allInstalled = false
+            logWarn("hookGetLinkProperties failed: ${e.message}", e)
         }
 
         try {
             hookGetLinkPropertiesForType()
         } catch (e: Throwable) {
-            HookErrorStore.w(SOURCE, "hookGetLinkPropertiesForType failed: ${e.message}", e)
+            allInstalled = false
+            logWarn("hookGetLinkPropertiesForType failed: ${e.message}", e)
         }
+
+        return allInstalled
     }
 
     private fun hookLinkPropertiesRestricted() {
         // Renamed to sanitizeLinkPropertiesForCallerAndUid in the Android 17 QPR2 connectivity
         // module. The 3-argument overload only forwards to the 4-argument one, which callbacks
         // also call directly, so hook the 4-argument overload only.
-        val method = XposedHelpers.findMethodExactIfExists(
+        val method = helper.api.findMethodIfExists(
             helper.cls,
             "sanitizeLinkPropertiesForCallerAndUid",
             LinkProperties::class.java,
-            Int::class.javaPrimitiveType,
-            Int::class.javaPrimitiveType,
-            Int::class.javaPrimitiveType,
-        ) ?: XposedHelpers.findMethodExact(
+            Int::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!,
+        ) ?: helper.api.findMethod(
             helper.cls,
             "linkPropertiesRestrictedForCallerPermissions",
             LinkProperties::class.java,
-            Int::class.javaPrimitiveType,
-            Int::class.javaPrimitiveType,
+            Int::class.javaPrimitiveType!!,
+            Int::class.javaPrimitiveType!!,
         )
-        XposedBridge.hookMethod(
+        helper.api.hook(
             method,
             object : SafeMethodHook(SOURCE) {
                 override fun afterHook(param: MethodHookParam) {
@@ -72,7 +85,7 @@ class HookConnectivityManagerGetLinkProperties(private val helper: ConnectivityS
     }
 
     private fun hookGetLinkProperties() {
-        XposedHelpers.findAndHookMethod(
+        helper.api.findAndHookMethod(
             helper.cls,
             "getLinkProperties",
             Network::class.java,
@@ -91,7 +104,7 @@ class HookConnectivityManagerGetLinkProperties(private val helper: ConnectivityS
     }
 
     private fun hookGetLinkPropertiesForType() {
-        XposedHelpers.findAndHookMethod(
+        helper.api.findAndHookMethod(
             helper.cls,
             "getLinkPropertiesForType",
             Int::class.javaPrimitiveType,

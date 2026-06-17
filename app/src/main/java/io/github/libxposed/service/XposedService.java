@@ -68,7 +68,7 @@ public final class XposedService {
     private IXposedScopeCallback asInterface() {
       return scopeCallbacks.computeIfAbsent(
           this,
-          (listener) ->
+          listener ->
               new IXposedScopeCallback.Stub() {
                 @Override
                 public void onScopeRequestPrompted(String packageName) {
