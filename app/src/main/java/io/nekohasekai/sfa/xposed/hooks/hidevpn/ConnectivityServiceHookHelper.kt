@@ -8,32 +8,46 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Parcel
 import android.util.SparseArray
-import de.robv.android.xposed.XC_MethodHook
-import de.robv.android.xposed.XposedHelpers
 import io.nekohasekai.sfa.xposed.HookErrorStore
 import io.nekohasekai.sfa.xposed.PrivilegeSettingsStore
 import io.nekohasekai.sfa.xposed.VpnAppStore
 import io.nekohasekai.sfa.xposed.VpnSanitizer
 import io.nekohasekai.sfa.xposed.hooks.SafeMethodHook
 import io.nekohasekai.sfa.xposed.hooks.XHook
+import io.nekohasekai.sfa.xposed.hooks.XposedApi
+import io.nekohasekai.sfa.xposed.hooks.XposedUnhook
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
-class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHook {
+class ConnectivityServiceHookHelper internal constructor(
+    val api: XposedApi,
+    private val classLoader: ClassLoader,
+    val sdkInt: Int,
+    private val findConnectivityServiceClassOverride: (() -> Class<*>?)? = null,
+    private val installSubHooksOverride: ((ConnectivityServiceHookHelper) -> Boolean)? = null,
+    private val logInfo: (String) -> Unit = { message -> HookErrorStore.i(SOURCE, message) },
+    private val logWarn: (String, Throwable?) -> Unit = { message, error -> HookErrorStore.w(SOURCE, message, error) },
+) : XHook {
+    constructor(api: XposedApi, classLoader: ClassLoader) : this(
+        api = api,
+        classLoader = classLoader,
+        sdkInt = Build.VERSION.SDK_INT,
+    )
+
     companion object {
         private const val SOURCE = "ConnectivityServiceHookHelper"
     }
 
     private val hooked = AtomicBoolean(false)
+    private val allSubHooksInstalled = AtomicBoolean(false)
     private val initializerHooked = AtomicBoolean(false)
-    private var classLoadUnhook: XC_MethodHook.Unhook? = null
-    private var onTransactUnhook: XC_MethodHook.Unhook? = null
+    private var classLoadUnhook: XposedUnhook? = null
+    private var onTransactUnhook: XposedUnhook? = null
     private val serviceManagerHooked = AtomicBoolean(false)
     private var connectivityClassLoader: ClassLoader = classLoader
     private val skipLogKeys = ConcurrentHashMap<String, Boolean>()
-    val sdkInt = Build.VERSION.SDK_INT
 
     lateinit var cls: Class<*>
         private set
@@ -50,8 +64,10 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
     private var networkMethod: Method? = null
     private var networkForNetIdField: Field? = null
 
+    override fun isInstalled(): Boolean = hooked.get() && allSubHooksInstalled.get()
+
     override fun injectHook() {
-        val foundClass = findConnectivityServiceClass()
+        val foundClass = findConnectivityServiceClassOverride?.invoke() ?: findConnectivityServiceClass()
         if (foundClass != null) {
             installHooks(foundClass, "direct")
             return
@@ -69,11 +85,17 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         this.cls = cls
         connectivityClassLoader = cls.classLoader ?: classLoader
         initMethodCache()
-        HookErrorStore.i(
-            SOURCE,
+        logInfo(
             "Installing ConnectivityService hooks ($source) cls=${cls.name} loader=${connectivityClassLoader.javaClass.name}",
         )
 
+        val subHooksInstalled = installSubHooksOverride?.invoke(this) ?: installAllSubHooks()
+        allSubHooksInstalled.set(subHooksInstalled)
+
+        logInfo("Hooked ConnectivityService ($source) cls=${cls.name}")
+    }
+
+    private fun installAllSubHooks(): Boolean {
         // Install all individual hooks
         HookConnectivityManagerGetActiveNetwork(this).install()
         HookConnectivityManagerGetActiveNetworkInfo(this).install()
@@ -82,13 +104,12 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         HookConnectivityManagerGetAllNetworks(this).install()
         HookConnectivityManagerGetNetworkForType(this).install()
         HookConnectivityManagerGetNetworkCapabilities(this).install()
-        HookConnectivityManagerGetLinkProperties(this).install()
+        val linkPropertiesInstalled = HookConnectivityManagerGetLinkProperties(this).install()
         HookConnectivityManagerRequestNetwork(this).install()
         HookConnectivityManagerGetDefaultProxy(this).install()
         HookConnectivityManagerConnectivityAction(this).install()
         HookConnectivityManagerProxyChangeAction(this).install()
-
-        HookErrorStore.i(SOURCE, "Hooked ConnectivityService ($source) cls=${cls.name}")
+        return linkPropertiesInstalled
     }
 
     private fun initMethodCache() {
@@ -98,7 +119,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         if (sdkInt >= 31) {
             getVpnForUidMethod = findDeclaredMethod(cls, "getVpnForUid", intType)
             if (getVpnForUidMethod == null) {
-                HookErrorStore.w(SOURCE, "getVpnForUid not found; falling back to underlying networks")
+                logWarn("getVpnForUid not found; falling back to underlying networks", null)
             }
         }
         getVpnUnderlyingNetworksMethod = requireDeclaredMethod(cls, "getVpnUnderlyingNetworks", intType)
@@ -112,18 +133,18 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                 booleanType,
             )
             if (getFilteredNetworkInfoMethod == null) {
-                HookErrorStore.w(SOURCE, "getFilteredNetworkInfo not found; network info sanitization disabled")
+                logWarn("getFilteredNetworkInfo not found; network info sanitization disabled", null)
             }
         }
         getDefaultNetworkMethod = requireDeclaredMethod(cls, "getDefaultNetwork")
         isVPNMethod = requireDeclaredMethod(naiClass, "isVPN")
         networkMethod = findDeclaredMethod(naiClass, "network")
         if (networkMethod == null) {
-            HookErrorStore.w(SOURCE, "NetworkAgentInfo.network() not found; falling back to field access")
+            logWarn("NetworkAgentInfo.network() not found; falling back to field access", null)
         }
-        networkForNetIdField = XposedHelpers.findFieldIfExists(cls, "mNetworkForNetId")
+        networkForNetIdField = api.findFieldIfExists(cls, "mNetworkForNetId")
         if (getVpnForUidMethod == null && networkForNetIdField == null) {
-            HookErrorStore.w(SOURCE, "mNetworkForNetId not found; renamed VPN interfaces cannot be detected")
+            logWarn("mNetworkForNetId not found; renamed VPN interfaces cannot be detected", null)
         }
     }
 
@@ -219,7 +240,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                     if (initializerHooked.get()) {
                         return
                     }
-                    XposedHelpers.findAndHookConstructor(
+                    api.findAndHookConstructor(
                         cls,
                         Context::class.java,
                         object : SafeMethodHook(SOURCE) {
@@ -231,7 +252,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                             }
                         },
                     )
-                    XposedHelpers.findAndHookMethod(
+                    api.findAndHookMethod(
                         cls,
                         "onStart",
                         object : SafeMethodHook(SOURCE) {
@@ -262,7 +283,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
             return
         }
         try {
-            classLoadUnhook = XposedHelpers.findAndHookMethod(
+            classLoadUnhook = api.findAndHookMethod(
                 ClassLoader::class.java,
                 "loadClass",
                 String::class.java,
@@ -281,7 +302,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                                 val cls = param.result as? Class<*> ?: return
                                 HookErrorStore.i(
                                     SOURCE,
-                                    "ConnectivityService loaded via ${param.thisObject.javaClass.name}: $name",
+                                    "ConnectivityService loaded via ${param.thisObject?.javaClass?.name ?: "null"}: $name",
                                 )
                                 installHooks(cls, "loadClass")
                                 classLoadUnhook?.unhook()
@@ -294,7 +315,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                                 val cls = param.result as? Class<*> ?: return
                                 HookErrorStore.i(
                                     SOURCE,
-                                    "ConnectivityServiceInitializer loaded via ${param.thisObject.javaClass.name}",
+                                    "ConnectivityServiceInitializer loaded via ${param.thisObject?.javaClass?.name ?: "null"}",
                                 )
                                 hookConnectivityServiceInitializerClass(cls)
                             }
@@ -332,7 +353,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         }
         try {
             val serviceManager = Class.forName("android.os.ServiceManager")
-            XposedHelpers.findAndHookMethod(
+            api.findAndHookMethod(
                 serviceManager,
                 "addService",
                 String::class.java,
@@ -362,8 +383,8 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
     private fun hookOnTransactFallback() {
         if (onTransactUnhook != null) return
         try {
-            val stub = XposedHelpers.findClass("android.net.IConnectivityManager\$Stub", classLoader)
-            onTransactUnhook = XposedHelpers.findAndHookMethod(
+            val stub = api.findClass("android.net.IConnectivityManager\$Stub", classLoader)
+            onTransactUnhook = api.findAndHookMethod(
                 stub,
                 "onTransact",
                 Int::class.javaPrimitiveType,
@@ -377,7 +398,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                             onTransactUnhook = null
                             return
                         }
-                        val serviceClass = param.thisObject.javaClass
+                        val serviceClass = param.thisObject?.javaClass ?: return
                         HookErrorStore.i(
                             SOURCE,
                             "ConnectivityService discovered via onTransact: ${serviceClass.name}",
@@ -398,7 +419,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         if (sdkInt < 31) return
         if (initializerHooked.get()) return
         try {
-            XposedHelpers.findAndHookConstructor(
+            api.findAndHookConstructor(
                 cls,
                 Context::class.java,
                 object : SafeMethodHook(SOURCE) {
@@ -410,7 +431,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
                     }
                 },
             )
-            XposedHelpers.findAndHookMethod(
+            api.findAndHookMethod(
                 cls,
                 "onStart",
                 object : SafeMethodHook(SOURCE) {
@@ -431,7 +452,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
 
     private fun findConnectivityServiceInstance(instance: Any): Any? {
         try {
-            val direct = XposedHelpers.getObjectField(instance, "mConnectivity")
+            val direct = api.getObjectField(instance, "mConnectivity")
             if (direct != null) {
                 return direct
             }
@@ -458,7 +479,11 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
 
     // region Helper Methods
 
-    fun shouldHide(connectivityService: Any, uid: Int): Boolean {
+    fun shouldHide(connectivityService: Any?, uid: Int): Boolean {
+        if (connectivityService == null) {
+            logSkipOnce(uid, "no_service", "Skip hide: uid=$uid connectivity service unavailable")
+            return false
+        }
         if (!PrivilegeSettingsStore.isEnabled()) {
             logSkipOnce(uid, "hide_disabled", "Skip hide: uid=$uid hide settings disabled")
             return false
@@ -490,14 +515,16 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         return networks != null && networks.isNotEmpty()
     }
 
-    fun isVpnNetwork(connectivityService: Any, network: Network): Boolean {
+    fun isVpnNetwork(connectivityService: Any?, network: Network): Boolean {
+        if (connectivityService == null) return false
         val nai = getNetworkAgentInfoForNetworkMethod.invoke(connectivityService, network) ?: return false
         return isVpnNai(nai)
     }
 
     fun isVpnNai(nai: Any): Boolean = isVPNMethod.invoke(nai) as Boolean
 
-    fun getVpnInterfaceNames(connectivityService: Any, uid: Int): Set<String> {
+    fun getVpnInterfaceNames(connectivityService: Any?, uid: Int): Set<String> {
+        if (connectivityService == null) return emptySet()
         val vpnForUidMethod = getVpnForUidMethod
         val vpnNais = if (vpnForUidMethod != null) {
             listOfNotNull(vpnForUidMethod.invoke(connectivityService, uid))
@@ -506,7 +533,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
         }
         val names = HashSet<String>()
         for (nai in vpnNais) {
-            val lp = XposedHelpers.getObjectField(nai, "linkProperties") as LinkProperties? ?: continue
+            val lp = api.getObjectField(nai, "linkProperties") as LinkProperties? ?: continue
             val iface = lp.interfaceName
             if (!iface.isNullOrEmpty()) {
                 names.add(iface)
@@ -517,39 +544,43 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
 
     private fun getVpnNais(connectivityService: Any): List<Any> {
         val field = networkForNetIdField ?: return emptyList()
-        val networkForNetId = field.get(connectivityService) as SparseArray<*>
+        val networkForNetId = field.get(connectivityService) as? SparseArray<*> ?: return emptyList()
         val nais = synchronized(networkForNetId) {
             (0 until networkForNetId.size()).mapNotNull { networkForNetId.valueAt(it) }
         }
         return nais.filter { isVpnNai(it) }
     }
 
-    fun getUnderlyingNetwork(connectivityService: Any, uid: Int): Network? {
+    fun getUnderlyingNetwork(connectivityService: Any?, uid: Int): Network? {
+        if (connectivityService == null) return null
         val nai = getUnderlyingNai(connectivityService, uid) ?: return null
         val method = networkMethod
         return if (method != null) {
             method.invoke(nai) as Network?
         } else {
-            XposedHelpers.getObjectField(nai, "network") as? Network
+            api.getObjectField(nai, "network") as? Network
         }
     }
 
-    fun getUnderlyingLinkProperties(connectivityService: Any, uid: Int): LinkProperties? {
+    fun getUnderlyingLinkProperties(connectivityService: Any?, uid: Int): LinkProperties? {
+        if (connectivityService == null) return null
         val nai = getUnderlyingNai(connectivityService, uid) ?: return null
-        val lp = XposedHelpers.getObjectField(nai, "linkProperties") as LinkProperties? ?: return null
+        val lp = api.getObjectField(nai, "linkProperties") as LinkProperties? ?: return null
         return VpnSanitizer.cloneLinkProperties(lp)
     }
 
-    fun getUnderlyingNetworkInfo(connectivityService: Any, uid: Int): NetworkInfo? {
+    fun getUnderlyingNetworkInfo(connectivityService: Any?, uid: Int): NetworkInfo? {
+        if (connectivityService == null) return null
         val nai = getUnderlyingNai(connectivityService, uid) ?: return null
         val method = getFilteredNetworkInfoMethod
         if (method != null) {
             return method.invoke(connectivityService, nai, uid, false) as NetworkInfo?
         }
-        return XposedHelpers.getObjectField(nai, "networkInfo") as? NetworkInfo
+        return api.getObjectField(nai, "networkInfo") as? NetworkInfo
     }
 
-    fun getUnderlyingNai(connectivityService: Any, uid: Int): Any? {
+    fun getUnderlyingNai(connectivityService: Any?, uid: Int): Any? {
+        if (connectivityService == null) return null
         @Suppress("UNCHECKED_CAST")
         val networks = getVpnUnderlyingNetworksMethod.invoke(connectivityService, uid) as? Array<Network>
         if (networks != null && networks.isNotEmpty()) {
@@ -601,11 +632,11 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
             "$serverPackage.$simpleClassName"
         }
 
-        return XposedHelpers.findClass(fullClassName, connectivityClassLoader)
+        return api.findClass(fullClassName, connectivityClassLoader)
     }
 
     fun resolveNriAndNaiClasses(): Pair<Class<*>, Class<*>> {
-        val nriClass = XposedHelpers.findClass(
+        val nriClass = api.findClass(
             cls.name + '$' + "NetworkRequestInfo",
             connectivityClassLoader,
         )
@@ -615,7 +646,7 @@ class ConnectivityServiceHookHelper(private val classLoader: ClassLoader) : XHoo
 
     fun getAsUid(nri: Any): Int {
         val fieldName = if (sdkInt >= 31) "mAsUid" else "mUid"
-        return XposedHelpers.getIntField(nri, fieldName)
+        return api.getIntField(nri, fieldName)
     }
 
     fun logSkipOnce(uid: Int, reason: String, message: String) {
