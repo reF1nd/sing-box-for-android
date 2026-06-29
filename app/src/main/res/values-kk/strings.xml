@@ -577,7 +577,7 @@
     <string name="report_with_log">Журналмен</string>
     <string name="report_share_privacy_warning">Журналдар мен конфигурация файлдарында жеке мазмұн болуы мүмкін, оларды жария етпеу керек.</string>
     <string name="report_share_privacy_warning_config">Конфигурация файлдарында жеке мазмұн болуы мүмкін, оларды жария етпеу керек.</string>
-    <string name="report_with_age_encryption">Project S үшін age арқылы шифрлау</string>
+    <string name="report_with_age_encryption">reF1nd үшін age арқылы шифрлау</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) – заманауи әрі қауіпсіз асимметриялық шифрлау құралы. Қосулы болса, ZIP файлы осы жобаның ашық кілтімен шифрланады, сондықтан оны жария түрде, мысалы, GitHub issues ішінде жариялауға болады.</string>
     <string name="report_metadata">Метадеректер</string>
     <string name="report_configuration">Конфигурация</string>

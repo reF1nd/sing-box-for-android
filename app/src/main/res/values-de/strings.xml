@@ -577,7 +577,7 @@
     <string name="report_with_log">Mit Protokoll</string>
     <string name="report_share_privacy_warning">Protokolle und Konfigurationsdateien können private Inhalte enthalten und sollten nicht veröffentlicht werden.</string>
     <string name="report_share_privacy_warning_config">Konfigurationsdateien können private Inhalte enthalten und sollten nicht veröffentlicht werden.</string>
-    <string name="report_with_age_encryption">Mit age für Project S verschlüsseln</string>
+    <string name="report_with_age_encryption">Mit age für reF1nd verschlüsseln</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ist ein modernes und sicheres asymmetrisches Verschlüsselungswerkzeug. Wenn aktiviert, wird die ZIP-Datei mit dem öffentlichen Schlüssel dieses Projekts verschlüsselt, sodass sie öffentlich gepostet werden kann, z. B. in GitHub-Issues.</string>
     <string name="report_metadata">Metadaten</string>
     <string name="report_configuration">Konfiguration</string>

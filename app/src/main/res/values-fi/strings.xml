@@ -577,7 +577,7 @@
     <string name="report_with_log">Lokin kanssa</string>
     <string name="report_share_privacy_warning">Lokit ja määritystiedostot voivat sisältää yksityisiä tietoja, eikä niitä pidä julkaista.</string>
     <string name="report_share_privacy_warning_config">Määritystiedostot voivat sisältää yksityisiä tietoja, eikä niitä pidä julkaista.</string>
-    <string name="report_with_age_encryption">Salaa agella Project S:lle</string>
+    <string name="report_with_age_encryption">Salaa agella reF1nd:lle</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) on moderni ja turvallinen epäsymmetrisen salauksen työkalu. Kun tämä on käytössä, zip-tiedosto salataan tämän projektin julkisella avaimella, joten sen voi julkaista avoimesti, esimerkiksi GitHub-issueissa.</string>
     <string name="report_metadata">Metatiedot</string>
     <string name="report_configuration">Määritykset</string>

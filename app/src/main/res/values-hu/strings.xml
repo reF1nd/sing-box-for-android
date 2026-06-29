@@ -577,7 +577,7 @@
     <string name="report_with_log">Naplóval</string>
     <string name="report_share_privacy_warning">A naplók és a konfigurációs fájlok személyes adatokat tartalmazhatnak, ezért nem szabad nyilvánosságra hozni őket.</string>
     <string name="report_share_privacy_warning_config">A konfigurációs fájlok személyes adatokat tartalmazhatnak, ezért nem szabad nyilvánosságra hozni őket.</string>
-    <string name="report_with_age_encryption">Titkosítás age-dzsel a Project S számára</string>
+    <string name="report_with_age_encryption">Titkosítás age-dzsel a reF1nd számára</string>
     <string name="report_age_encryption_description">Az [age](https://github.com/filosottile/age) egy modern és biztonságos aszimmetrikus titkosítóeszköz. Ha be van kapcsolva, a zip-fájl a projekt nyilvános kulcsával lesz titkosítva, így nyilvánosan is közzétehető, például GitHub-issue-kban.</string>
     <string name="report_metadata">Metaadatok</string>
     <string name="report_configuration">Konfiguráció</string>

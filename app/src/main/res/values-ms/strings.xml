@@ -572,7 +572,7 @@
     <string name="report_with_log">Dengan log</string>
     <string name="report_share_privacy_warning">Log dan fail konfigurasi mungkin mengandungi kandungan peribadi dan tidak sepatutnya didedahkan kepada umum.</string>
     <string name="report_share_privacy_warning_config">Fail konfigurasi mungkin mengandungi kandungan peribadi dan tidak sepatutnya didedahkan kepada umum.</string>
-    <string name="report_with_age_encryption">Sulitkan dengan age untuk Project S</string>
+    <string name="report_with_age_encryption">Sulitkan dengan age untuk reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ialah alat penyulitan asimetri yang moden dan selamat. Apabila didayakan, fail zip disulitkan dengan kunci awam projek ini supaya ia boleh disiarkan secara umum, contohnya dalam isu GitHub.</string>
     <string name="report_metadata">Metadata</string>
     <string name="report_configuration">Konfigurasi</string>

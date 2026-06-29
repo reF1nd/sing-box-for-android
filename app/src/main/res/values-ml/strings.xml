@@ -577,7 +577,7 @@
     <string name="report_with_log">ലോഗ് സഹിതം</string>
     <string name="report_share_privacy_warning">ലോഗുകളിലും കോൺഫിഗറേഷൻ ഫയലുകളിലും സ്വകാര്യ ഉള്ളടക്കം ഉണ്ടായേക്കാം, അവ പരസ്യമാക്കരുത്.</string>
     <string name="report_share_privacy_warning_config">കോൺഫിഗറേഷൻ ഫയലുകളിൽ സ്വകാര്യ ഉള്ളടക്കം ഉണ്ടായേക്കാം, അവ പരസ്യമാക്കരുത്.</string>
-    <string name="report_with_age_encryption">Project S-നായി age ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യൂ</string>
+    <string name="report_with_age_encryption">reF1nd-നായി age ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യൂ</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ആധുനികവും സുരക്ഷിതവുമായ ഒരു അസിമെട്രിക് എൻക്രിപ്ഷൻ ടൂളാണ്. പ്രവർത്തനക്ഷമമാക്കിയാൽ, zip ഫയൽ ഈ പ്രോജക്റ്റിന്റെ പബ്ലിക് കീ ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യും, അതിനാൽ അത് പരസ്യമായി പോസ്റ്റ് ചെയ്യാം, ഉദാ. GitHub issues-ൽ.</string>
     <string name="report_metadata">മെറ്റാഡാറ്റ</string>
     <string name="report_configuration">കോൺഫിഗറേഷൻ</string>

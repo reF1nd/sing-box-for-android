@@ -577,7 +577,7 @@
     <string name="report_with_log">பதிவுடன்</string>
     <string name="report_share_privacy_warning">பதிவுகளிலும் உள்ளமைவுக் கோப்புகளிலும் தனிப்பட்ட உள்ளடக்கம் இருக்கலாம். அவற்றைப் பொதுவில் வெளியிடக்கூடாது.</string>
     <string name="report_share_privacy_warning_config">உள்ளமைவுக் கோப்புகளில் தனிப்பட்ட உள்ளடக்கம் இருக்கலாம். அவற்றைப் பொதுவில் வெளியிடக்கூடாது.</string>
-    <string name="report_with_age_encryption">Project S-க்காக age மூலம் என்க்ரிப்ட் செய்</string>
+    <string name="report_with_age_encryption">reF1nd-க்காக age மூலம் என்க்ரிப்ட் செய்</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) என்பது நவீனமான பாதுகாப்பான சமச்சீரற்ற என்க்ரிப்ஷன் கருவி. இயக்கினால் zip கோப்பு இந்தத் திட்டத்தின் பொது கீ மூலம் என்க்ரிப்ட் செய்யப்படும். எனவே அதை GitHub issues போன்ற இடங்களில் பொதுவில் வெளியிடலாம்.</string>
     <string name="report_metadata">மெட்டாடேட்டா</string>
     <string name="report_configuration">உள்ளமைவு</string>

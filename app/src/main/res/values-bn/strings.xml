@@ -577,7 +577,7 @@
     <string name="report_with_log">লগ সহ</string>
     <string name="report_share_privacy_warning">লগ ও কনফিগারেশন ফাইলে ব্যক্তিগত তথ্য থাকতে পারে, তাই সেগুলি সর্বজনীন করা উচিত নয়।</string>
     <string name="report_share_privacy_warning_config">কনফিগারেশন ফাইলে ব্যক্তিগত তথ্য থাকতে পারে, তাই সেগুলি সর্বজনীন করা উচিত নয়।</string>
-    <string name="report_with_age_encryption">Project S-এর জন্য age দিয়ে এনক্রিপ্ট করুন</string>
+    <string name="report_with_age_encryption">reF1nd-এর জন্য age দিয়ে এনক্রিপ্ট করুন</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) একটি আধুনিক ও সুরক্ষিত অ্যাসিমেট্রিক এনক্রিপশন টুল। চালু থাকলে, zip ফাইলটি এই প্রোজেক্টের পাবলিক কী দিয়ে এনক্রিপ্ট করা হয়, যাতে সেটি সর্বজনীনভাবে পোস্ট করা যায়, যেমন GitHub issues-এ।</string>
     <string name="report_metadata">মেটাডেটা</string>
     <string name="report_configuration">কনফিগারেশন</string>

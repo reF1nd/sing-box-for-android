@@ -577,7 +577,7 @@
     <string name="report_with_log">Amb el registre</string>
     <string name="report_share_privacy_warning">Els registres i els arxius de configuració poden contenir informació privada i no s’han de fer públics.</string>
     <string name="report_share_privacy_warning_config">Els arxius de configuració poden contenir informació privada i no s’han de fer públics.</string>
-    <string name="report_with_age_encryption">Xifra amb age per a Project S</string>
+    <string name="report_with_age_encryption">Xifra amb age per a reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) és una eina de xifratge asimètric moderna i segura. Si s’activa, l’arxiu ZIP es xifra amb la clau pública d’aquest projecte perquè es pugui publicar obertament, p. ex., en incidències de GitHub.</string>
     <string name="report_metadata">Metadades</string>
     <string name="report_configuration">Configuració</string>

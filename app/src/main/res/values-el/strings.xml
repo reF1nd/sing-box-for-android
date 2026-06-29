@@ -577,7 +577,7 @@
     <string name="report_with_log">Με αρχείο καταγραφής</string>
     <string name="report_share_privacy_warning">Τα αρχεία καταγραφής και διαμόρφωσης ενδέχεται να περιέχουν ιδιωτικό περιεχόμενο και δεν πρέπει να δημοσιοποιούνται.</string>
     <string name="report_share_privacy_warning_config">Τα αρχεία διαμόρφωσης ενδέχεται να περιέχουν ιδιωτικό περιεχόμενο και δεν πρέπει να δημοσιοποιούνται.</string>
-    <string name="report_with_age_encryption">Κρυπτογράφηση με age για το Project S</string>
+    <string name="report_with_age_encryption">Κρυπτογράφηση με age για το reF1nd</string>
     <string name="report_age_encryption_description">Το [age](https://github.com/filosottile/age) είναι ένα σύγχρονο και ασφαλές εργαλείο ασύμμετρης κρυπτογράφησης. Όταν είναι ενεργό, το αρχείο zip κρυπτογραφείται με το δημόσιο κλειδί αυτού του έργου, ώστε να μπορεί να δημοσιευτεί, π.χ. σε issues του GitHub.</string>
     <string name="report_metadata">Μεταδεδομένα</string>
     <string name="report_configuration">Διαμόρφωση</string>

@@ -587,7 +587,7 @@
     <string name="report_with_log">S protokolem</string>
     <string name="report_share_privacy_warning">Protokoly a konfigurační soubory mohou obsahovat soukromé údaje a neměly by být zveřejněny.</string>
     <string name="report_share_privacy_warning_config">Konfigurační soubory mohou obsahovat soukromé údaje a neměly by být zveřejněny.</string>
-    <string name="report_with_age_encryption">Zašifrovat pomocí age pro Project S</string>
+    <string name="report_with_age_encryption">Zašifrovat pomocí age pro reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) je moderní a bezpečný nástroj pro asymetrické šifrování. Je-li zapnuto, soubor ZIP se zašifruje veřejným klíčem tohoto projektu, takže ho lze zveřejnit, například v GitHub issues.</string>
     <string name="report_metadata">Metadata</string>
     <string name="report_configuration">Konfigurace</string>

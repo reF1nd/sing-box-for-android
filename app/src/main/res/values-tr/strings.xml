@@ -577,7 +577,7 @@
     <string name="report_with_log">Günlükle</string>
     <string name="report_share_privacy_warning">Günlükler ve yapılandırma dosyaları özel içerik barındırabilir ve herkese açık paylaşılmamalıdır.</string>
     <string name="report_share_privacy_warning_config">Yapılandırma dosyaları özel içerik barındırabilir ve herkese açık paylaşılmamalıdır.</string>
-    <string name="report_with_age_encryption">Project S için age ile şifrele</string>
+    <string name="report_with_age_encryption">reF1nd için age ile şifrele</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age), modern ve güvenli bir asimetrik şifreleme aracıdır. Etkinleştirildiğinde ZIP dosyası bu projenin açık anahtarıyla şifrelenir; böylece örneğin GitHub sorunlarında herkese açık olarak paylaşılabilir.</string>
     <string name="report_metadata">Meta Veriler</string>
     <string name="report_configuration">Yapılandırma</string>

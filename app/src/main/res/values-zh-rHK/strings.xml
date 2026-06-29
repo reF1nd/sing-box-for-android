@@ -572,7 +572,7 @@
     <string name="report_with_log">包括記錄</string>
     <string name="report_share_privacy_warning">記錄和配置檔案可能包含私人內容，請勿公開。</string>
     <string name="report_share_privacy_warning_config">配置檔案可能包含私人內容，請勿公開。</string>
-    <string name="report_with_age_encryption">使用 age 為 Project S 加密</string>
+    <string name="report_with_age_encryption">使用 age 為 reF1nd 加密</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) 是一款現代且安全的非對稱加密工具。啟用後，zip 檔案會以本項目的公開密鑰加密，因此可以公開發佈，例如發佈在 GitHub issue 中。</string>
     <string name="report_metadata">元數據</string>
     <string name="report_configuration">配置</string>

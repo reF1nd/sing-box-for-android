@@ -587,7 +587,7 @@
     <string name="report_with_log">Su žurnalu</string>
     <string name="report_share_privacy_warning">Žurnaluose ir konfigūracijos failuose gali būti privačios informacijos, todėl jų nereikėtų skelbti viešai.</string>
     <string name="report_share_privacy_warning_config">Konfigūracijos failuose gali būti privačios informacijos, todėl jų nereikėtų skelbti viešai.</string>
-    <string name="report_with_age_encryption">Šifruoti su age projektui Project S</string>
+    <string name="report_with_age_encryption">Šifruoti su age projektui reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) – modernus ir saugus asimetrinio šifravimo įrankis. Įjungus ZIP failas šifruojamas šio projekto viešuoju raktu, todėl jį galima skelbti viešai, pvz., GitHub problemų pranešimuose.</string>
     <string name="report_metadata">Metaduomenys</string>
     <string name="report_configuration">Konfigūracija</string>

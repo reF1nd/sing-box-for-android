@@ -572,7 +572,7 @@
     <string name="report_with_log">Kèm nhật ký</string>
     <string name="report_share_privacy_warning">Nhật ký và tệp cấu hình có thể chứa nội dung riêng tư và không nên công khai.</string>
     <string name="report_share_privacy_warning_config">Tệp cấu hình có thể chứa nội dung riêng tư và không nên công khai.</string>
-    <string name="report_with_age_encryption">Mã hóa bằng age cho Project S</string>
+    <string name="report_with_age_encryption">Mã hóa bằng age cho reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) là công cụ mã hóa bất đối xứng hiện đại và an toàn. Khi bật, tệp zip sẽ được mã hóa bằng khóa công khai của dự án này để có thể đăng công khai, ví dụ trong GitHub Issues.</string>
     <string name="report_metadata">Siêu dữ liệu</string>
     <string name="report_configuration">Cấu hình</string>

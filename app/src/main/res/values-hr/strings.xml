@@ -582,7 +582,7 @@
     <string name="report_with_log">Sa zapisnikom</string>
     <string name="report_share_privacy_warning">Zapisnici i konfiguracijske datoteke mogu sadržavati privatne podatke i ne bi ih trebalo javno objavljivati.</string>
     <string name="report_share_privacy_warning_config">Konfiguracijske datoteke mogu sadržavati privatne podatke i ne bi ih trebalo javno objavljivati.</string>
-    <string name="report_with_age_encryption">Šifriraj alatom age za Project S</string>
+    <string name="report_with_age_encryption">Šifriraj alatom age za reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) je moderan i siguran alat za asimetrično šifriranje. Ako je uključeno, ZIP datoteka šifrira se javnim ključem ovog projekta kako bi se mogla javno objaviti, npr. u GitHub issueima.</string>
     <string name="report_metadata">Metapodaci</string>
     <string name="report_configuration">Konfiguracija</string>

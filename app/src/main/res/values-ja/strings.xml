@@ -572,7 +572,7 @@
     <string name="report_with_log">ログを含める</string>
     <string name="report_share_privacy_warning">ログと構成ファイルにはプライベートな内容が含まれている可能性があるため、公開しないでください。</string>
     <string name="report_share_privacy_warning_config">構成ファイルにはプライベートな内容が含まれている可能性があるため、公開しないでください。</string>
-    <string name="report_with_age_encryption">Project S向けにageで暗号化</string>
+    <string name="report_with_age_encryption">reF1nd向けにageで暗号化</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age)は、モダンで安全な非対称暗号化ツールです。有効にすると、ZIPファイルがこのプロジェクトの公開鍵で暗号化されるため、GitHubのIssueなどで公開できます。</string>
     <string name="report_metadata">メタデータ</string>
     <string name="report_configuration">構成</string>

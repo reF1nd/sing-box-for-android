@@ -577,7 +577,7 @@
     <string name="report_with_log">लॉगसह</string>
     <string name="report_share_privacy_warning">लॉग आणि कॉन्फिगरेशन फाइलमध्ये खाजगी माहिती असू शकते आणि त्या सार्वजनिक करू नयेत.</string>
     <string name="report_share_privacy_warning_config">कॉन्फिगरेशन फाइलमध्ये खाजगी माहिती असू शकते आणि त्या सार्वजनिक करू नयेत.</string>
-    <string name="report_with_age_encryption">Project S साठी age ने एन्क्रिप्ट करा</string>
+    <string name="report_with_age_encryption">reF1nd साठी age ने एन्क्रिप्ट करा</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) हे आधुनिक आणि सुरक्षित असिमेट्रिक एन्क्रिप्शन टूल आहे. सुरू केल्यास, zip फाइल या प्रोजेक्टच्या पब्लिक की ने एन्क्रिप्ट केली जाते, जेणेकरून ती सार्वजनिकरीत्या पोस्ट करता येईल, उदा. GitHub issues मध्ये.</string>
     <string name="report_metadata">मेटाडेटा</string>
     <string name="report_configuration">कॉन्फिगरेशन</string>

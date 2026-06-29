@@ -582,7 +582,7 @@
     <string name="report_with_log">כולל יומן</string>
     <string name="report_share_privacy_warning">יומנים וקובצי תצורה עשויים להכיל תוכן פרטי ואין לפרסם אותם בפומבי.</string>
     <string name="report_share_privacy_warning_config">קובצי תצורה עשויים להכיל תוכן פרטי ואין לפרסם אותם בפומבי.</string>
-    <string name="report_with_age_encryption">הצפנה עם age עבור Project S</string>
+    <string name="report_with_age_encryption">הצפנה עם age עבור reF1nd</string>
     <string name="report_age_encryption_description">‏[age](https://github.com/filosottile/age) הוא כלי הצפנה אסימטרית מודרני ומאובטח. כשהאפשרות מופעלת, קובץ ה-zip מוצפן במפתח הציבורי של הפרויקט הזה כך שניתן לפרסם אותו בפומבי, למשל ב-GitHub issues.</string>
     <string name="report_metadata">מטא-נתונים</string>
     <string name="report_configuration">תצורה</string>

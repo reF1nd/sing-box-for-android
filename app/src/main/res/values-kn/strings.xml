@@ -577,7 +577,7 @@
     <string name="report_with_log">ಲಾಗ್ ಸಹಿತ</string>
     <string name="report_share_privacy_warning">ಲಾಗ್‌ಗಳು ಮತ್ತು ಕಾನ್ಫಿಗರೇಶನ್ ಫೈಲ್‌ಗಳು ಖಾಸಗಿ ವಿಷಯವನ್ನು ಒಳಗೊಂಡಿರಬಹುದು, ಅವುಗಳನ್ನು ಸಾರ್ವಜನಿಕಗೊಳಿಸಬಾರದು.</string>
     <string name="report_share_privacy_warning_config">ಕಾನ್ಫಿಗರೇಶನ್ ಫೈಲ್‌ಗಳು ಖಾಸಗಿ ವಿಷಯವನ್ನು ಒಳಗೊಂಡಿರಬಹುದು, ಅವುಗಳನ್ನು ಸಾರ್ವಜನಿಕಗೊಳಿಸಬಾರದು.</string>
-    <string name="report_with_age_encryption">Project S ಗಾಗಿ age ಮೂಲಕ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ</string>
+    <string name="report_with_age_encryption">reF1nd ಗಾಗಿ age ಮೂಲಕ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ಆಧುನಿಕ ಮತ್ತು ಸುರಕ್ಷಿತ ಅಸಮ್ಮಿತ ಎನ್‌ಕ್ರಿಪ್ಶನ್ ಪರಿಕರವಾಗಿದೆ. ಸಕ್ರಿಯಗೊಳಿಸಿದಾಗ, zip ಫೈಲ್ ಅನ್ನು ಈ ಪ್ರಾಜೆಕ್ಟ್‌ನ ಸಾರ್ವಜನಿಕ ಕೀಯೊಂದಿಗೆ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದನ್ನು ಸಾರ್ವಜನಿಕವಾಗಿ ಪೋಸ್ಟ್ ಮಾಡಬಹುದು, ಉದಾ. GitHub issues ನಲ್ಲಿ.</string>
     <string name="report_metadata">ಮೆಟಾಡೇಟಾ</string>
     <string name="report_configuration">ಕಾನ್ಫಿಗರೇಶನ್</string>

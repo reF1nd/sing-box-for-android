@@ -577,7 +577,7 @@
     <string name="report_with_log">ଲଗ୍ ସହ</string>
     <string name="report_share_privacy_warning">ଲଗ୍ ଓ କନ୍‌ଫିଗରେସନ୍ ଫାଇଲ୍‌ରେ ବ‍୍ୟକ୍ତିଗତ ବିଷୟବସ୍ତୁ ଥାଇପାରେ ଏବଂ ସେଗୁଡ଼ିକୁ ସାର୍ବଜନୀନ କରିବା ଉଚିତ ନୁହେଁ।</string>
     <string name="report_share_privacy_warning_config">କନ୍‌ଫିଗରେସନ୍ ଫାଇଲ୍‌ରେ ବ‍୍ୟକ୍ତିଗତ ବିଷୟବସ୍ତୁ ଥାଇପାରେ ଏବଂ ସେଗୁଡ଼ିକୁ ସାର୍ବଜନୀନ କରିବା ଉଚିତ ନୁହେଁ।</string>
-    <string name="report_with_age_encryption">Project S ପାଇଁ age ସହ ଏନ୍‌କ୍ରିପ୍ଟ କରନ୍ତୁ</string>
+    <string name="report_with_age_encryption">reF1nd ପାଇଁ age ସହ ଏନ୍‌କ୍ରିପ୍ଟ କରନ୍ତୁ</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ଏକ ଆଧୁନିକ ଓ ସୁରକ୍ଷିତ ଅସମମିତ ଏନ୍‌କ୍ରିପ୍ସନ୍ ଟୁଲ୍। ସକ୍ଷମ ହେଲେ, zip ଫାଇଲ୍‌ଟି ଏହି ପ୍ରୋଜେକ୍ଟର ପବ୍ଲିକ୍ କୀ ସହ ଏନ୍‌କ୍ରିପ୍ଟ କରାଯାଏ, ଯାହାଦ୍ବାରା ଏହାକୁ ସାର୍ବଜନୀନ ଭାବେ ପୋଷ୍ଟ କରାଯାଇପାରିବ, ଯେପରି GitHub issues ରେ।</string>
     <string name="report_metadata">ମେଟାଡାଟା</string>
     <string name="report_configuration">କନ୍‌ଫିଗରେସନ୍</string>

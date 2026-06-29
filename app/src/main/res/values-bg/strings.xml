@@ -577,7 +577,7 @@
     <string name="report_with_log">С журнал</string>
     <string name="report_share_privacy_warning">Журналите и конфигурационните файлове може да съдържат лична информация и не бива да се публикуват.</string>
     <string name="report_share_privacy_warning_config">Конфигурационните файлове може да съдържат лична информация и не бива да се публикуват.</string>
-    <string name="report_with_age_encryption">Шифроване с age за Project S</string>
+    <string name="report_with_age_encryption">Шифроване с age за reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) е модерен и сигурен инструмент за асиметрично шифроване. Ако е включено, zip файлът се шифрова с публичния ключ на този проект, така че да може да бъде публикуван, например в GitHub issues.</string>
     <string name="report_metadata">Метаданни</string>
     <string name="report_configuration">Конфигурация</string>

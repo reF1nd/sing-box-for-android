@@ -572,7 +572,7 @@
     <string name="report_with_log">Dengan Log</string>
     <string name="report_share_privacy_warning">Log dan file konfigurasi mungkin berisi konten pribadi dan tidak boleh dipublikasikan.</string>
     <string name="report_share_privacy_warning_config">File konfigurasi mungkin berisi konten pribadi dan tidak boleh dipublikasikan.</string>
-    <string name="report_with_age_encryption">Enkripsi dengan age untuk Project S</string>
+    <string name="report_with_age_encryption">Enkripsi dengan age untuk reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) adalah alat enkripsi asimetris yang modern dan aman. Jika diaktifkan, file zip dienkripsi dengan kunci publik proyek ini sehingga dapat diunggah secara publik, misalnya di GitHub issue.</string>
     <string name="report_metadata">Metadata</string>
     <string name="report_configuration">Konfigurasi</string>

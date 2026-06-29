@@ -577,7 +577,7 @@
     <string name="report_with_log">لاگ کے ساتھ</string>
     <string name="report_share_privacy_warning">لاگ اور کنفیگریشن فائلوں میں نجی مواد ہو سکتا ہے اور انہیں عوامی نہیں کیا جانا چاہیے۔</string>
     <string name="report_share_privacy_warning_config">کنفیگریشن فائلوں میں نجی مواد ہو سکتا ہے اور انہیں عوامی نہیں کیا جانا چاہیے۔</string>
-    <string name="report_with_age_encryption">Project S کے لیے age سے انکرپٹ کریں</string>
+    <string name="report_with_age_encryption">reF1nd کے لیے age سے انکرپٹ کریں</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) ایک جدید اور محفوظ غیر متناسب انکرپشن ٹول ہے۔ فعال ہونے پر، zip فائل اس پروجیکٹ کی پبلک کلید سے انکرپٹ کی جاتی ہے تاکہ اسے عوامی طور پر پوسٹ کیا جا سکے، جیسے GitHub issues میں۔</string>
     <string name="report_metadata">میٹا ڈیٹا</string>
     <string name="report_configuration">کنفیگریشن</string>

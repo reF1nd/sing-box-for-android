@@ -582,7 +582,7 @@
     <string name="report_with_log">Com registo</string>
     <string name="report_share_privacy_warning">Os registos e os ficheiros de configuração podem conter informações privadas e não devem ser tornados públicos.</string>
     <string name="report_share_privacy_warning_config">Os ficheiros de configuração podem conter informações privadas e não devem ser tornados públicos.</string>
-    <string name="report_with_age_encryption">Encriptar com age para o Project S</string>
+    <string name="report_with_age_encryption">Encriptar com age para o reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) é uma ferramenta de encriptação assimétrica moderna e segura. Se esta opção estiver ativada, o ficheiro ZIP é encriptado com a chave pública deste projeto para poder ser publicado abertamente, por ex., em issues do GitHub.</string>
     <string name="report_metadata">Metadados</string>
     <string name="report_configuration">Configuração</string>

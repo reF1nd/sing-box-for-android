@@ -582,7 +582,7 @@
     <string name="report_with_log">Cu jurnal</string>
     <string name="report_share_privacy_warning">Jurnalele și fișierele de configurație pot conține informații private și nu ar trebui făcute publice.</string>
     <string name="report_share_privacy_warning_config">Fișierele de configurație pot conține informații private și nu ar trebui făcute publice.</string>
-    <string name="report_with_age_encryption">Criptare cu age pentru Project S</string>
+    <string name="report_with_age_encryption">Criptare cu age pentru reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) este un instrument modern și sigur de criptare asimetrică. Dacă opțiunea este activată, fișierul zip este criptat cu cheia publică a acestui proiect, astfel încât poate fi publicat, de exemplu în issue-urile GitHub.</string>
     <string name="report_metadata">Metadate</string>
     <string name="report_configuration">Configurație</string>

@@ -577,7 +577,7 @@
     <string name="report_with_log">Med logg</string>
     <string name="report_share_privacy_warning">Logger og konfigurasjonsfiler kan inneholde privat innhold og bør ikke offentliggjøres.</string>
     <string name="report_share_privacy_warning_config">Konfigurasjonsfiler kan inneholde privat innhold og bør ikke offentliggjøres.</string>
-    <string name="report_with_age_encryption">Krypter med age for Project S</string>
+    <string name="report_with_age_encryption">Krypter med age for reF1nd</string>
     <string name="report_age_encryption_description">[age](https://github.com/filosottile/age) er et moderne og sikkert verktøy for asymmetrisk kryptering. Når dette er på, krypteres ZIP-filen med prosjektets offentlige nøkkel, slik at den kan publiseres offentlig, for eksempel i GitHub-saker.</string>
     <string name="report_metadata">Metadata</string>
     <string name="report_configuration">Konfigurasjon</string>
