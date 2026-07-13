@@ -1,44 +1,64 @@
 package io.nekohasekai.sfa.bg
 
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
+import android.util.Log
 import io.nekohasekai.libbox.InterfaceUpdateListenerRef
 import io.nekohasekai.sfa.Application
 import java.net.NetworkInterface
+import java.util.concurrent.atomic.AtomicReference
 
 object DefaultNetworkMonitor {
+    private const val TAG = "DefaultNetworkMonitor"
 
-    @Volatile
-    var defaultNetwork: Network? = null
+    internal data class DefaultNetworkState(
+        val network: Network? = null,
+        val linkProperties: LinkProperties? = null,
+        val networkCapabilities: NetworkCapabilities? = null,
+    )
+
+    private val defaultNetworkState = AtomicReference(DefaultNetworkState())
+    val defaultNetwork: Network?
+        get() = defaultNetworkState.get().network
+
+    internal fun currentState(): DefaultNetworkState = defaultNetworkState.get()
+
     private val lock = Any()
 
     @Volatile
     private var listener: CloseableLease<InterfaceUpdateListenerRef>? = null
 
     suspend fun start() {
-        defaultNetwork = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Application.connectivity.activeNetwork?.takeUnless(::isVPN)
+        val initialState = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            val currentNetwork = Application.connectivity.activeNetwork
+            val capabilities = currentNetwork?.let(Application.connectivity::getNetworkCapabilities)
+            if (currentNetwork != null && capabilities != null && !capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                DefaultNetworkState(
+                    currentNetwork,
+                    Application.connectivity.getLinkProperties(currentNetwork),
+                    capabilities,
+                )
+            } else {
+                DefaultNetworkState()
+            }
         } else {
-            null
+            DefaultNetworkState()
         }
-        DefaultNetworkListener.start(this) {
-            defaultNetwork = it
-            checkDefaultInterfaceUpdate(it)
+        defaultNetworkState.set(initialState)
+        DefaultNetworkListener.start(this) { network, linkProperties, networkCapabilities ->
+            defaultNetworkState.set(DefaultNetworkState(network, linkProperties, networkCapabilities))
+            checkDefaultInterfaceUpdate(network, linkProperties)
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            defaultNetwork = DefaultNetworkListener.get()
+            DefaultNetworkListener.get()
         }
-    }
-
-    private fun isVPN(network: Network): Boolean {
-        val capabilities = Application.connectivity.getNetworkCapabilities(network) ?: return true
-        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
     }
 
     suspend fun stop() {
         DefaultNetworkListener.stop(this)
-        defaultNetwork = null
+        defaultNetworkState.set(DefaultNetworkState())
         setListener(null)
     }
 
@@ -63,34 +83,31 @@ object DefaultNetworkMonitor {
         }
         previous?.close()
         if (current != null) {
-            checkDefaultInterfaceUpdate(defaultNetwork)
+            val state = defaultNetworkState.get()
+            checkDefaultInterfaceUpdate(state.network, state.linkProperties)
         }
     }
 
-    private fun checkDefaultInterfaceUpdate(newNetwork: Network?) {
+    private fun checkDefaultInterfaceUpdate(newNetwork: Network?, linkProperties: LinkProperties?) {
         val listener = listener ?: return
-        if (newNetwork != null) {
-            for (times in 0 until 10) {
-                if (listener.isClosed) return
-                val linkProperties = Application.connectivity.getLinkProperties(newNetwork)
-                if (linkProperties == null) {
-                    Thread.sleep(100)
-                    continue
-                }
-                val name = linkProperties.interfaceName ?: continue
-                var interfaceIndex: Int
+        if (newNetwork == null) {
+            listener.use { it.updateDefaultInterface("", -1, false, false) }
+            return
+        }
+        val interfaceName = linkProperties?.interfaceName ?: return
+        repeat(10) {
+            if (listener.isClosed) return
+            val interfaceIndex =
                 try {
-                    interfaceIndex = NetworkInterface.getByName(name).index
+                    NetworkInterface.getByName(interfaceName).index
                 } catch (e: Exception) {
                     Thread.sleep(100)
-                    continue
+                    return@repeat
                 }
-                listener.use { it.updateDefaultInterface(name, interfaceIndex, false, false) }
-                return
-            }
-        } else {
-            listener.use { it.updateDefaultInterface("", -1, false, false) }
+            listener.use { it.updateDefaultInterface(interfaceName, interfaceIndex, false, false) }
+            return
         }
+        Log.w(TAG, "failed to resolve interface index for $interfaceName")
     }
 }
 
