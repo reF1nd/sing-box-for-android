@@ -102,11 +102,16 @@ fun CrashReportDetailScreen(navController: NavController, reportId: String) {
         }
     }
 
-    LaunchedEffect(report) {
-        if (report != null) {
-            files = withContext(Dispatchers.IO) {
+    LaunchedEffect(report?.id) {
+        isLoading = true
+        files = if (report != null) {
+            withContext(Dispatchers.IO) {
                 CrashReportManager.availableFiles(report)
             }
+        } else {
+            emptyList()
+        }
+        if (report != null) {
             CrashReportManager.markAsRead(report)
         }
         isLoading = false
@@ -118,7 +123,7 @@ fun CrashReportDetailScreen(navController: NavController, reportId: String) {
         reportId
     }
 
-    val hasConfig = report != null && CrashReportManager.hasConfigFile(report)
+    val hasConfig = files.any { it.kind == CrashReportFile.Kind.CONFIG }
 
     fun shareReport(includeConfig: Boolean, includeLog: Boolean, useAgeEncryption: Boolean) {
         val currentReport = report ?: return
@@ -288,11 +293,14 @@ fun CrashReportMetadataScreen(navController: NavController, reportId: String) {
     var entries by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
 
-    LaunchedEffect(report) {
-        if (report != null) {
-            entries = withContext(Dispatchers.IO) {
+    LaunchedEffect(report?.id) {
+        isLoading = true
+        entries = if (report != null) {
+            withContext(Dispatchers.IO) {
                 loadMetadataEntries(report)
             }
+        } else {
+            emptyList()
         }
         isLoading = false
     }
@@ -407,15 +415,18 @@ fun CrashReportFileContentScreen(navController: NavController, reportId: String,
     var isLoading by remember { mutableStateOf(true) }
 
     val kind = runCatching { CrashReportFile.Kind.valueOf(fileKind) }.getOrNull()
-    LaunchedEffect(report, kind) {
-        if (report != null && kind != null) {
-            val (loadedFile, loadedContent) = withContext(Dispatchers.IO) {
+    LaunchedEffect(report?.id, kind) {
+        isLoading = true
+        val (loadedFile, loadedContent) = if (report != null && kind != null) {
+            withContext(Dispatchers.IO) {
                 val found = CrashReportManager.availableFiles(report).find { it.kind == kind }
-                found to (found?.let(CrashReportManager::loadFileContent).orEmpty())
+                found to found?.let(CrashReportManager::loadFileContent).orEmpty()
             }
-            file = loadedFile
-            content = loadedContent
+        } else {
+            null to ""
         }
+        file = loadedFile
+        content = loadedContent
         isLoading = false
     }
 
