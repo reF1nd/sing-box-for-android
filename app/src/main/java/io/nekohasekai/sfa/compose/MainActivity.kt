@@ -1397,11 +1397,8 @@ class MainActivity :
             val connectionsViewModel: ConnectionsViewModel = viewModel()
             var selectedConnectionId by remember { mutableStateOf<String?>(null) }
 
-            LaunchedEffect(Unit) {
+            DisposableEffect(connectionsViewModel) {
                 connectionsViewModel.setVisible(true)
-            }
-
-            DisposableEffect(Unit) {
                 onDispose {
                     connectionsViewModel.setVisible(false)
                 }
