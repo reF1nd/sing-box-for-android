@@ -69,7 +69,8 @@ class VPNService :
             builder.setMetered(false)
         }
 
-        if (Settings.allowBypass) {
+        val allowBypass = Settings.allowBypass
+        if (allowBypass) {
             builder.allowBypass()
         }
 
@@ -90,23 +91,40 @@ class VPNService :
                 }
             }
 
+            val routeCompat = VPNRouteCompat(
+                routeBypass = options.androidVPNRouteBypass,
+                allowBypass = allowBypass,
+                hasExcludeRoutes = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    (options.inet4RouteExcludeAddress.isNotEmpty() || options.inet6RouteExcludeAddress.isNotEmpty()),
+            )
+            fun addRoute(address: String, prefix: Int) {
+                routeCompat.addRoute(address, prefix) { routeAddress, routePrefix ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        // IpPrefix also preserves the existing normalization of
+                        // route_address entries that contain host bits.
+                        builder.addRoute(IpPrefix(InetAddress.getByName(routeAddress), routePrefix))
+                    } else {
+                        builder.addRoute(routeAddress, routePrefix)
+                    }
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val inet4RouteAddress = options.inet4RouteAddress
                 if (inet4RouteAddress.isNotEmpty()) {
                     for (address in inet4RouteAddress) {
-                        builder.addRoute(address.toIpPrefix())
+                        addRoute(address.address, address.prefix)
                     }
                 } else if (inet4Address.isNotEmpty()) {
-                    builder.addRoute("0.0.0.0", 0)
+                    addRoute("0.0.0.0", 0)
                 }
 
                 val inet6RouteAddress = options.inet6RouteAddress
                 if (inet6RouteAddress.isNotEmpty()) {
                     for (address in inet6RouteAddress) {
-                        builder.addRoute(address.toIpPrefix())
+                        addRoute(address.address, address.prefix)
                     }
                 } else if (inet6Address.isNotEmpty()) {
-                    builder.addRoute("::", 0)
+                    addRoute("::", 0)
                 }
 
                 for (address in options.inet4RouteExcludeAddress) {
@@ -118,11 +136,11 @@ class VPNService :
                 }
             } else {
                 for (address in options.inet4RouteRange) {
-                    builder.addRoute(address.address, address.prefix)
+                    addRoute(address.address, address.prefix)
                 }
 
                 for (address in options.inet6RouteRange) {
-                    builder.addRoute(address.address, address.prefix)
+                    addRoute(address.address, address.prefix)
                 }
             }
 
