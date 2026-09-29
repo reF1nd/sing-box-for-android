@@ -183,7 +183,7 @@ class VPNService :
 
         val pfd =
             builder.establish() ?: error("android: the application is not prepared or is revoked")
-        service.fileDescriptor = pfd
+        service.replaceFileDescriptor(pfd)
         return pfd.fd
     }
 
