@@ -28,21 +28,25 @@ import io.nekohasekai.sfa.utils.AppLifecycleObserver
 import io.nekohasekai.sfa.utils.HookModuleUpdateNotifier
 import io.nekohasekai.sfa.utils.HookStatusClient
 import io.nekohasekai.sfa.utils.PrivilegeSettingsClient
+import io.nekohasekai.sfa.utils.RetryableInitialization
 import io.nekohasekai.sfa.vendor.PackageQueryManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 import java.io.File
 import io.nekohasekai.libbox.reloadSetupOptions as libboxReloadSetupOptions
 import io.nekohasekai.sfa.Application as BoxApplication
 
 class Application : Application() {
-    private val setupAccess = Mutex()
-    private var workingDir: File? = null
-    private var setupCompleted = false
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val libboxInitialization = RetryableInitialization(backgroundScope) { initializeLibbox() }
+
+    @Volatile
+    internal var reportsInstalled = false
+        private set
 
     override fun attachBaseContext(base: Context?) {
         super.attachBaseContext(base)
@@ -55,25 +59,33 @@ class Application : Application() {
 
         AppLanguage.applyCoreLocale(this)
 
-        filesDir.mkdirs()
-        cacheDir.mkdirs()
-        installWorkingDir()
+        val baseDir = filesDir
+        baseDir.mkdirs()
+        val workingDir = getExternalFilesDir(null)
+        val tempDir = cacheDir
+        tempDir.mkdirs()
+        if (workingDir != null) {
+            runCatching { installReports(baseDir, workingDir) }.onFailure {
+                Log.e("Application", "install reports", it)
+            }
+        }
 
-        @Suppress("OPT_IN_USAGE")
-        GlobalScope.launch(Dispatchers.IO) {
+        launchStartupTask("initialize libbox") { setupLibbox() }
+        launchStartupTask("sync hook settings") {
             Settings.dataStore.initialize()
             HookStatusClient.register(this@Application)
             PrivilegeSettingsClient.register(this@Application)
-            PackageQueryManager.registerListeners()
-            runCatching {
-                setupLibbox()
-            }.onFailure {
-                Log.w("Application", "setup libbox: ${it.message}")
-            }
-            UpdateProfileWork.reconfigureUpdater()
             HookModuleUpdateNotifier.sync(this@Application)
-            TaildropFiles.cleanCache()
         }
+        launchStartupTask("register package query listeners") {
+            Settings.dataStore.initialize()
+            PackageQueryManager.registerListeners()
+        }
+        launchStartupTask("configure profile updates") {
+            Settings.dataStore.initialize()
+            UpdateProfileWork.reconfigureUpdater()
+        }
+        launchStartupTask("clean Taildrop cache") { TaildropFiles.cleanCache() }
 
         registerReceiver(
             AppChangeReceiver(),
@@ -91,22 +103,39 @@ class Application : Application() {
         AppLanguage.applyCoreLocale(this, newConfig)
     }
 
-    private fun installWorkingDir(): File? {
-        workingDir?.let { return it }
-        val dir = getExternalFilesDir(null) ?: return null
-        dir.mkdirs()
-        CrashReportManager.install(dir, filesDir)
-        OOMReportManager.install(dir)
-        PowerReportManager.install(dir)
-        workingDir = dir
-        return dir
+    private fun launchStartupTask(name: String, block: suspend () -> Unit) {
+        backgroundScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Application", name, e)
+            }
+        }
     }
 
-    suspend fun setupLibbox() = setupAccess.withLock {
-        if (setupCompleted) return@withLock
-        val dir = installWorkingDir() ?: error("android: external storage unavailable")
-        setup(createSetupOptions(filesDir, dir, cacheDir))
-        setupCompleted = true
+    suspend fun setupLibbox() = libboxInitialization.await(30_000)
+
+    private suspend fun initializeLibbox() {
+        Settings.dataStore.initialize()
+        // Resolve paths on every attempt: external storage can become available
+        // after the application was created during boot.
+        val baseDir = filesDir.apply { mkdirs() }
+        val workingDir = checkNotNull(getExternalFilesDir(null)) { "External files directory is unavailable" }
+        val tempDir = cacheDir.apply { mkdirs() }
+        installReports(baseDir, workingDir)
+        setup(createSetupOptions(baseDir, workingDir, tempDir))
+    }
+
+    @Synchronized
+    private fun installReports(baseDir: File, workingDir: File) {
+        if (reportsInstalled) return
+        workingDir.mkdirs()
+        CrashReportManager.install(workingDir, baseDir)
+        OOMReportManager.install(workingDir)
+        PowerReportManager.install(workingDir)
+        reportsInstalled = true
     }
 
     fun reloadSetupOptions() {

@@ -15,6 +15,7 @@ import io.nekohasekai.sfa.utils.HookStatusClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.atomic.AtomicReference
 
 object PackageQueryManager {
     private const val TAG = "PackageQueryManager"
@@ -31,8 +32,8 @@ object PackageQueryManager {
     val showModeSelector: Boolean
         get() = strategy is PackageQueryStrategy.UserSelected
 
-    private val _queryMode = MutableStateFlow(Settings.perAppProxyPackageQueryMode)
-    val queryMode: StateFlow<String> = _queryMode
+    private val _queryMode by lazy { MutableStateFlow(Settings.perAppProxyPackageQueryMode) }
+    val queryMode: StateFlow<String> get() = _queryMode
 
     val shizukuInstalled: StateFlow<Boolean> get() = ShizukuPackageManager.shizukuInstalled
     val shizukuBinderReady: StateFlow<Boolean> get() = ShizukuPackageManager.binderReady
@@ -89,17 +90,10 @@ object PackageQueryManager {
             .groupBy({ it.uid }, { it.packageName })
     }
 
-    private val snapshotLock = Any()
-
-    @Volatile
-    private var snapshot: PackageSnapshot? = null
-
-    @Volatile
-    private var snapshotLoadedAt = 0L
+    private val snapshotCache = PackageSnapshotCache<PackageSnapshot>(SNAPSHOT_RELOAD_INTERVAL)
 
     fun invalidateCache() {
-        snapshotLoadedAt = 0L
-        snapshot = null
+        snapshotCache.invalidate()
     }
 
     fun getPackagesForUid(uid: Int): List<String> {
@@ -123,26 +117,20 @@ object PackageQueryManager {
         return querySnapshot(strategy, true)?.applications?.get(packageName)
     }
 
-    private fun querySnapshot(strategy: PackageQueryStrategy, reload: Boolean): PackageSnapshot? {
-        val current = snapshot
-        if (current != null && !reload) return current
-        if (!isSnapshotSourceReady(strategy)) return current
-        synchronized(snapshotLock) {
-            val latest = snapshot
-            if (latest != null && latest !== current) return latest
-            val loadedAt = snapshotLoadedAt
-            val now = SystemClock.elapsedRealtime()
-            if (loadedAt != 0L && now - loadedAt < SNAPSHOT_RELOAD_INTERVAL) return latest
-            snapshotLoadedAt = now
+    private fun querySnapshot(strategy: PackageQueryStrategy, reload: Boolean): PackageSnapshot? = snapshotCache.query(
+        reload = reload,
+        nowMs = SystemClock::elapsedRealtime,
+        isReady = { isSnapshotSourceReady(strategy) },
+        load = {
             val packages = try {
                 loadSnapshotPackages(strategy)
             } catch (e: Exception) {
                 Log.w(TAG, "load package snapshot", e)
                 null
-            } ?: return latest
-            return PackageSnapshot(packages).also { snapshot = it }
-        }
-    }
+            }
+            packages?.let(::PackageSnapshot)
+        },
+    )
 
     private fun isSnapshotSourceReady(strategy: PackageQueryStrategy): Boolean = when (strategy) {
         is PackageQueryStrategy.ForcedRoot -> true
@@ -166,4 +154,41 @@ object PackageQueryManager {
     }
 
     private fun myUserId(): Int = Process.myUserHandle().hashCode()
+}
+
+internal class PackageSnapshotCache<T>(private val reloadIntervalMs: Long) {
+    private data class State<T>(val generation: Long, val snapshot: T?, val loadedAt: Long)
+
+    private val lock = Any()
+    private val state = AtomicReference(State<T>(0L, null, 0L))
+
+    fun invalidate() {
+        while (true) {
+            val current = state.get()
+            val next = State<T>(current.generation + 1L, null, 0L)
+            if (state.compareAndSet(current, next)) return
+        }
+    }
+
+    fun query(reload: Boolean, nowMs: () -> Long, isReady: () -> Boolean, load: () -> T?): T? {
+        val initial = state.get()
+        if (initial.snapshot != null && !reload) return initial.snapshot
+        if (!isReady()) return initial.snapshot
+        synchronized(lock) {
+            val latest = state.get()
+            if (latest.snapshot != null && latest.snapshot !== initial.snapshot) return latest.snapshot
+            val now = nowMs()
+            if (latest.loadedAt != 0L && now - latest.loadedAt < reloadIntervalMs) return latest.snapshot
+            val loadingState = State(latest.generation, latest.snapshot, now)
+            if (!state.compareAndSet(latest, loadingState)) {
+                return null
+            }
+            val loaded = load() ?: return state.get().snapshot
+            val published = State<T>(loadingState.generation, loaded, now)
+            if (!state.compareAndSet(loadingState, published)) {
+                return null
+            }
+            return loaded
+        }
+    }
 }
