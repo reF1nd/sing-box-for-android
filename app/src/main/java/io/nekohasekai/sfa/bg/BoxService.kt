@@ -189,6 +189,10 @@ class BoxService(private val service: Service, private val platformInterface: Pl
 
             DefaultNetworkMonitor.start()
             currentCoroutineContext().ensureActive()
+            if (Vendor.isPerAppProxyAvailable() && Settings.perAppProxyEnabled && Settings.perAppProxyManagedMode) {
+                AppChangeReceiver.reconcileManagedListIfNeeded()
+                currentCoroutineContext().ensureActive()
+            }
 
             try {
                 commandServer.startOrReloadService(
@@ -279,6 +283,9 @@ class BoxService(private val service: Service, private val platformInterface: Pl
             return
         }
         lastProfileName = profile.name
+        if (Vendor.isPerAppProxyAvailable() && Settings.perAppProxyEnabled && Settings.perAppProxyManagedMode) {
+            AppChangeReceiver.reconcileManagedListIfNeeded()
+        }
         try {
             commandServer.startOrReloadService(
                 content,
