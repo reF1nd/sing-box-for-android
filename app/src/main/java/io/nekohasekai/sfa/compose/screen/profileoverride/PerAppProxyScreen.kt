@@ -1299,6 +1299,18 @@ object PerAppProxyScanner {
             PackageManager.GET_UNINSTALLED_PACKAGES
         }
         val installedPackages = PackageQueryManager.getInstalledPackages(packageManagerFlags)
+        scanChinaApps(installedPackages)
+    }
+
+    suspend fun scanInstalledChinaApps(): Set<String>? = withContext(Dispatchers.Default) {
+        val installedPackages = PackageQueryManager.getInstalledPackages(0)
+        if (installedPackages.isEmpty()) {
+            return@withContext null
+        }
+        scanChinaApps(installedPackages)
+    }
+
+    private suspend fun scanChinaApps(installedPackages: List<PackageInfo>): Set<String> = withContext(Dispatchers.Default) {
         val chinaApps = mutableSetOf<String>()
         installedPackages.map { packageInfo ->
             async {
