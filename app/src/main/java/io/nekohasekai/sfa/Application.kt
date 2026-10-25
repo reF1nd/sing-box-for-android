@@ -28,6 +28,7 @@ import io.nekohasekai.sfa.utils.HookStatusClient
 import io.nekohasekai.sfa.utils.PrivilegeSettingsClient
 import io.nekohasekai.sfa.utils.RetryableInitialization
 import io.nekohasekai.sfa.vendor.PackageQueryManager
+import io.nekohasekai.sfa.vendor.Vendor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,12 @@ class Application : Application() {
                 addDataScheme("package")
             },
         )
+        if (Vendor.isPerAppProxyAvailable()) {
+            launchStartupTask("reconcile managed per-app proxy") {
+                Settings.dataStore.initialize()
+                AppChangeReceiver.reconcileManagedListIfNeeded()
+            }
+        }
     }
 
     private fun launchStartupTask(name: String, block: suspend () -> Unit) {

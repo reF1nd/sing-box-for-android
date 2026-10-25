@@ -1,5 +1,6 @@
 package io.nekohasekai.sfa.compose.screen.profileoverride
 
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.BadParcelableException
@@ -1301,6 +1302,18 @@ object PerAppProxyScanner {
             PackageManager.GET_UNINSTALLED_PACKAGES
         }
         val installedPackages = PackageQueryManager.getInstalledPackages(packageManagerFlags)
+        scanChinaApps(installedPackages)
+    }
+
+    suspend fun scanInstalledChinaApps(): Set<String>? = withContext(Dispatchers.Default) {
+        val installedPackages = PackageQueryManager.getInstalledPackages(0)
+        if (installedPackages.isEmpty()) {
+            return@withContext null
+        }
+        scanChinaApps(installedPackages)
+    }
+
+    private suspend fun scanChinaApps(installedPackages: List<PackageInfo>): Set<String> = withContext(Dispatchers.Default) {
         val chinaApps = mutableSetOf<String>()
         installedPackages.map { packageInfo ->
             async {
@@ -1314,8 +1327,11 @@ object PerAppProxyScanner {
         chinaApps.toSet()
     }
 
-    fun scanChinaPackage(packageInfo: PackageInfo): Boolean {
-        val packageName = packageInfo.packageName
+    fun scanChinaPackage(packageInfo: PackageInfo): Boolean = scanChinaPackageInternal(packageInfo.packageName, packageInfo.applicationInfo)
+
+    fun scanChinaPackage(packageName: String, applicationInfo: ApplicationInfo): Boolean = scanChinaPackageInternal(packageName, applicationInfo)
+
+    private fun scanChinaPackageInternal(packageName: String, applicationInfo: ApplicationInfo?): Boolean {
         if (packageName == Application.application.packageName) return false
         skipPrefixList.forEach {
             if (packageName == it || packageName.startsWith("$it.")) return false
@@ -1326,7 +1342,7 @@ object PerAppProxyScanner {
             return true
         }
         try {
-            val appInfo = packageInfo.applicationInfo ?: return false
+            val appInfo = applicationInfo ?: return false
             val componentFlags = PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or
                 PackageManager.GET_RECEIVERS or PackageManager.GET_PROVIDERS
             val archivePath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
