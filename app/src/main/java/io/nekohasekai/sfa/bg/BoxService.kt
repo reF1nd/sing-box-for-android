@@ -69,10 +69,11 @@ class BoxService(private val service: Service, private val platformInterface: Pl
         @Volatile
         private var activeService: BoxService? = null
 
+        @JvmOverloads
         @OptIn(DelicateCoroutinesApi::class)
-        fun start() = GlobalScope.launch(Dispatchers.Main.immediate) {
+        fun start(shouldStart: () -> Boolean = { true }) = GlobalScope.launch(Dispatchers.Main.immediate) {
             try {
-                startNow()
+                startNow(shouldStart)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -80,13 +81,29 @@ class BoxService(private val service: Service, private val platformInterface: Pl
             }
         }
 
-        internal suspend fun startNow() {
-            Settings.dataStore.initialize()
-            withContext(Dispatchers.IO) {
-                Settings.rebuildServiceMode()
-            }
-            val intent = Intent(Application.application, Settings.serviceClass())
-            ContextCompat.startForegroundService(Application.application, intent)
+        internal suspend fun startNow(shouldStart: () -> Boolean = { true }): Boolean = runStartForegroundService(
+            prepareStart = {
+                Settings.dataStore.initialize()
+                withContext(Dispatchers.IO) {
+                    Settings.rebuildServiceMode()
+                }
+            },
+            shouldStart = shouldStart,
+            startService = {
+                val intent = Intent(Application.application, Settings.serviceClass())
+                ContextCompat.startForegroundService(Application.application, intent)
+            },
+        )
+
+        internal suspend fun runStartForegroundService(
+            prepareStart: suspend () -> Unit,
+            shouldStart: () -> Boolean,
+            startService: () -> Unit,
+        ): Boolean {
+            prepareStart()
+            if (!shouldStart()) return false
+            startService()
+            return true
         }
 
         fun stop() {
