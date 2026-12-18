@@ -296,7 +296,7 @@ fun SettingsScreen(navController: NavController) {
                         .clickable {
                             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
                             val language = AppLanguage.documentationLanguage(context)
-                            intent.data = android.net.Uri.parse("https://sing-box.sagernet.org/$language/docs/")
+                            intent.data = android.net.Uri.parse("https://ref1nd.github.io/sing-box-docs/$language/docs/")
                             context.startActivity(intent)
                         },
                     colors =
@@ -331,7 +331,7 @@ fun SettingsScreen(navController: NavController) {
                         .clickable {
                             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
                             intent.data =
-                                android.net.Uri.parse("https://github.com/SagerNet/sing-box-for-android")
+                                android.net.Uri.parse("https://github.com/reF1nd/sing-box-for-android")
                             context.startActivity(intent)
                         },
                     colors =

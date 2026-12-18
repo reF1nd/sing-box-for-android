@@ -4,7 +4,7 @@ Experimental Android client for sing-box, the universal proxy platform.
 
 ## Documentation
 
-https://sing-box.sagernet.org/en/docs/clients/android/
+https://ref1nd.github.io/sing-box-docs/clients/android/
 
 ## License
 
