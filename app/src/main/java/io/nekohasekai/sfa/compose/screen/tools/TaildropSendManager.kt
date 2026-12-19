@@ -66,6 +66,50 @@ data class TaildropSendState(
     val errorMessage: String? = null,
 )
 
+internal class TaildropResourceHolder<C, S>(
+    private val closeSession: (S) -> Unit,
+    private val disconnectClient: (C) -> Unit,
+) {
+    private var client: C? = null
+    private var session: S? = null
+    private var closed = false
+
+    @Synchronized
+    fun setClient(newClient: C): Boolean {
+        if (closed) {
+            runCatching { disconnectClient(newClient) }
+            return false
+        }
+        client = newClient
+        return true
+    }
+
+    @Synchronized
+    fun setSession(newSession: S): Boolean {
+        if (closed) {
+            runCatching { closeSession(newSession) }
+            return false
+        }
+        session = newSession
+        return true
+    }
+
+    @Synchronized
+    fun close() {
+        closed = true
+        val currentSession = session
+        session = null
+        val currentClient = client
+        client = null
+        if (currentSession != null) {
+            runCatching { closeSession(currentSession) }
+        }
+        if (currentClient != null) {
+            runCatching { disconnectClient(currentClient) }
+        }
+    }
+}
+
 object TaildropSendManager {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _sessions = MutableStateFlow<List<TaildropSendState>>(emptyList())
@@ -74,7 +118,7 @@ object TaildropSendManager {
     private val access = Any()
     private var nextID = 0L
     private val jobs = mutableMapOf<Long, Job>()
-    private val holders = mutableMapOf<Long, SessionHolder>()
+    private val holders = mutableMapOf<Long, TaildropResourceHolder<io.nekohasekai.libbox.CommandClient, TaildropSendSession>>()
 
     fun openURIs(uris: List<Uri>): List<TaildropSendFile> {
         val files = mutableListOf<TaildropSendFile>()
@@ -84,9 +128,15 @@ object TaildropSendManager {
                     throw FileNotFoundException("unsupported share source: $uri")
                 }
                 val resolver = Application.application.contentResolver
+                val name = displayName(resolver, uri)
                 val descriptor = resolver.openFileDescriptor(uri, "r")
                     ?: throw FileNotFoundException(uri.toString())
-                files.add(TaildropSendFile(displayName(resolver, uri), descriptor))
+                try {
+                    files.add(TaildropSendFile(name, descriptor))
+                } catch (e: Throwable) {
+                    runCatching { descriptor.close() }
+                    throw e
+                }
             }
         } catch (e: Exception) {
             for (file in files) {
@@ -102,7 +152,10 @@ object TaildropSendManager {
     fun send(endpointTag: String, peerStableID: String, peerName: String, files: List<TaildropSendFile>): Long {
         if (files.isEmpty()) return -1L
         val id: Long
-        val holder = SessionHolder()
+        val holder = TaildropResourceHolder<io.nekohasekai.libbox.CommandClient, TaildropSendSession>(
+            closeSession = { it.close() },
+            disconnectClient = { it.disconnect() },
+        )
         val job: Job
         synchronized(access) {
             id = ++nextID
@@ -120,17 +173,31 @@ object TaildropSendManager {
                 files = files.map { TaildropSendFileState(name = it.name, size = it.size) },
             )
         }
-        ContextCompat.startForegroundService(
-            Application.application,
-            Intent(Application.application, TaildropSendService::class.java),
-        )
+        try {
+            ContextCompat.startForegroundService(
+                Application.application,
+                Intent(Application.application, TaildropSendService::class.java),
+            )
+        } catch (e: Throwable) {
+            synchronized(access) {
+                jobs.remove(id)
+                holders.remove(id)
+            }
+            dismiss(id)
+            job.cancel()
+            holder.close()
+            for (file in files) {
+                file.close()
+            }
+            throw e
+        }
         job.start()
         return id
     }
 
     fun cancel(id: Long) {
         val job: Job?
-        val holder: SessionHolder?
+        val holder: TaildropResourceHolder<io.nekohasekai.libbox.CommandClient, TaildropSendSession>?
         synchronized(access) {
             job = jobs.remove(id)
             holder = holders.remove(id)
@@ -152,31 +219,59 @@ object TaildropSendManager {
         _sessions.update { sessions -> sessions.filterNot { it.id == id } }
     }
 
-    private class SessionHolder {
-        private var session: TaildropSendSession? = null
-        private var closed = false
-
-        @Synchronized
-        fun set(newSession: TaildropSendSession) {
-            if (closed) {
-                runCatching { newSession.close() }
-                return
+    internal suspend fun <C, S> executeSendFlow(
+        holder: TaildropResourceHolder<C, S>,
+        openClient: () -> C,
+        startSession: (C, onFinish: (String) -> Unit) -> S,
+        fileCount: Int,
+        openStream: (Int) -> InputStream,
+        writeStream: (S, InputStream) -> Unit,
+        closeAllFiles: () -> Unit,
+    ): String? {
+        try {
+            val finish = CompletableDeferred<String>()
+            val client = openClient()
+            if (!holder.setClient(client)) {
+                throw CancellationException("Taildrop send cancelled")
             }
-            session = newSession
-        }
+            val session = startSession(client) { errorMessage ->
+                finish.complete(errorMessage)
+            }
+            if (!holder.setSession(session)) {
+                throw CancellationException("Taildrop send cancelled")
+            }
 
-        @Synchronized
-        fun close() {
-            closed = true
-            val current = session
-            session = null
-            runCatching { current?.close() }
+            try {
+                for (index in 0 until fileCount) {
+                    openStream(index).use { stream ->
+                        writeStream(session, stream)
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                holder.close()
+                throw e
+            } catch (e: Exception) {
+                // A failed send returns only after libbox has reported the stream
+                // status through onFinish; nothing was reported if the session was closed.
+                if (!finish.isCompleted) {
+                    holder.close()
+                    throw e
+                }
+            }
+
+            val errorMessage = finish.await()
+            return errorMessage.ifEmpty { null }
+        } finally {
+            holder.close()
+            closeAllFiles()
         }
     }
 
     private suspend fun runSession(
         id: Long,
-        holder: SessionHolder,
+        holder: TaildropResourceHolder<io.nekohasekai.libbox.CommandClient, TaildropSendSession>,
         endpointTag: String,
         peerStableID: String,
         files: List<TaildropSendFile>,
@@ -188,42 +283,38 @@ object TaildropSendManager {
             for (file in files) {
                 options.addFile(file.name, file.size)
             }
-            val finish = CompletableDeferred<String>()
-            val session = CommandTarget.standaloneClient().sendTaildropFiles(
-                options,
-                object : TaildropSendHandler {
-                    override fun onProgress(fileIndex: Int, sentBytes: Long) {
-                        updateFile(id, fileIndex) { copy(sentBytes = sentBytes) }
-                    }
+            val errorMessage = executeSendFlow(
+                holder = holder,
+                openClient = { CommandTarget.ownedStandaloneClient() },
+                startSession = { client, onFinish ->
+                    client.sendTaildropFiles(
+                        options,
+                        object : TaildropSendHandler {
+                            override fun onProgress(fileIndex: Int, sentBytes: Long) {
+                                updateFile(id, fileIndex) { copy(sentBytes = sentBytes) }
+                            }
 
-                    override fun onFileCompleted(fileIndex: Int, sentBytes: Long) {
-                        updateFile(id, fileIndex) { copy(size = sentBytes, sentBytes = sentBytes, completed = true) }
-                    }
+                            override fun onFileCompleted(fileIndex: Int, sentBytes: Long) {
+                                updateFile(id, fileIndex) { copy(size = sentBytes, sentBytes = sentBytes, completed = true) }
+                            }
 
-                    override fun onFinish(errorMessage: String) {
-                        finish.complete(errorMessage)
+                            override fun onFinish(errorMessage: String) {
+                                onFinish(errorMessage)
+                            }
+                        },
+                    )
+                },
+                fileCount = files.size,
+                openStream = { index -> files[index].open() },
+                writeStream = { session, input -> writeFile(session, input) },
+                closeAllFiles = {
+                    for (file in files) {
+                        file.close()
                     }
                 },
             )
-            holder.set(session)
-
-            var readFailure: IOException? = null
-            try {
-                for (file in files) {
-                    writeFile(session, file.open())
-                }
-            } catch (e: IOException) {
-                readFailure = e
-            } catch (_: Exception) {
-            }
-            if (readFailure != null) {
-                holder.close()
-                throw readFailure
-            }
-
-            val errorMessage = finish.await()
             updateSession(id) {
-                copy(finished = true, errorMessage = errorMessage.ifEmpty { null })
+                copy(finished = true, errorMessage = errorMessage)
             }
         } catch (e: CancellationException) {
             throw e
@@ -238,10 +329,6 @@ object TaildropSendManager {
             synchronized(access) {
                 jobs.remove(id)
                 holders.remove(id)
-            }
-            holder.close()
-            for (file in files) {
-                file.close()
             }
         }
     }
