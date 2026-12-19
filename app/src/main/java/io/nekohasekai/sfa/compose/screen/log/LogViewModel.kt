@@ -124,7 +124,7 @@ class LogViewModel :
         viewModelScope.launch(Dispatchers.Main) {
             allLogs.clear()
             bufferedLogs.clear()
-            _uiState.update { it.copy(isPaused = false) }
+            clearSelection()
             updateDisplayedLogs()
         }
     }
@@ -173,23 +173,19 @@ class LogViewModel :
         }
     }
 
-    override fun togglePause() {
-        val currentState = _uiState.value
-        if (currentState.isPaused && bufferedLogs.isNotEmpty()) {
-            val totalSize = allLogs.size + bufferedLogs.size
-            val removeCount = (totalSize - maxLines).coerceAtLeast(0)
+    override fun onPausedChanged(paused: Boolean) {
+        if (paused || bufferedLogs.isEmpty()) return
+        val totalSize = allLogs.size + bufferedLogs.size
+        val removeCount = (totalSize - maxLines).coerceAtLeast(0)
 
-            if (removeCount > 0) {
-                repeat(removeCount) {
-                    allLogs.removeFirst()
-                }
+        if (removeCount > 0) {
+            repeat(removeCount) {
+                allLogs.removeFirst()
             }
-
-            allLogs.addAll(bufferedLogs)
-            bufferedLogs.clear()
         }
 
-        _uiState.update { it.copy(isPaused = !it.isPaused) }
+        allLogs.addAll(bufferedLogs)
+        bufferedLogs.clear()
         updateDisplayedLogs()
     }
 
