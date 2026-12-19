@@ -40,9 +40,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.ConfigurationCompat
 import androidx.navigation.NavController
 import io.nekohasekai.sfa.R
 import io.nekohasekai.sfa.compose.theme.LocalStatusColors
@@ -52,6 +54,7 @@ import io.nekohasekai.sfa.database.Settings
 import io.nekohasekai.sfa.update.UpdateState
 import io.nekohasekai.sfa.utils.HookModuleUpdateNotifier
 import io.nekohasekai.sfa.utils.HookStatusClient
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,6 +66,7 @@ fun SettingsScreen(navController: NavController) {
     }
 
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
     val scope = rememberCoroutineScope()
     val hasUpdate by UpdateState.hasUpdate
     val hookStatus by HookStatusClient.status.collectAsState()
@@ -294,7 +298,10 @@ fun SettingsScreen(navController: NavController) {
                         .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
                         .clickable {
                             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
-                            intent.data = android.net.Uri.parse("https://sing-box.sagernet.org/")
+                            val language = documentationLanguage(
+                                ConfigurationCompat.getLocales(configuration)[0],
+                            )
+                            intent.data = android.net.Uri.parse("https://ref1nd.github.io/sing-box-docs/$language/docs/")
                             context.startActivity(intent)
                         },
                     colors =
@@ -329,7 +336,7 @@ fun SettingsScreen(navController: NavController) {
                         .clickable {
                             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
                             intent.data =
-                                android.net.Uri.parse("https://github.com/SagerNet/sing-box-for-android")
+                                android.net.Uri.parse("https://github.com/reF1nd/sing-box-for-android")
                             context.startActivity(intent)
                         },
                     colors =
@@ -376,5 +383,23 @@ fun SettingsScreen(navController: NavController) {
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+internal fun documentationLanguage(locale: Locale?): String {
+    val resolved = locale ?: return "en"
+    return when (resolved.language.lowercase(Locale.ROOT)) {
+        "zh" -> {
+            val script = resolved.script
+            when {
+                script.equals("Hant", ignoreCase = true) -> "zh-Hant"
+                script.equals("Hans", ignoreCase = true) -> "zh-Hans"
+                resolved.country.uppercase(Locale.ROOT) in setOf("TW", "HK", "MO") -> "zh-Hant"
+                else -> "zh-Hans"
+            }
+        }
+        "fa" -> "fa"
+        "ru" -> "ru"
+        else -> "en"
     }
 }
